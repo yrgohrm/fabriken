@@ -215,6 +215,41 @@ def scan(io, mem):
     io.done_lamp = mem.done and mem.step == 0
 run_plc("6-3", scan)
 """),
+    "8-1 kommer bara ihåg senaste färgen": ("8-1", 0, """from fabriken import run_plc
+def scan(io, mem):
+    mem.running = (io.start_button or mem.running) and not io.stop_button
+    io.conveyor = mem.running
+    io.lamp_running = mem.running
+    if io.camera:
+        mem.color = io.camera_color
+    io.pusher_red = io.sensor_red and mem.color == "red"
+    io.pusher_blue = io.sensor_blue and mem.color == "blue"
+run_plc("8-1", scan)
+"""),
+    "8-2 bara en pump": ("8-2", 0, """from fabriken import run_plc
+def scan(io, mem):
+    if io.tank_level < 400:
+        io.pump_1 = True
+    if io.tank_level > 700:
+        io.pump_1 = False
+run_plc("8-2", scan)
+"""),
+    "8-3 glömmer anrop under resan": ("8-3", 1, """from fabriken import run_plc
+def scan(io, mem):
+    if not mem.moving:
+        for k, p in ((1, io.call_1), (2, io.call_2), (3, io.call_3)):
+            if p: mem.target = k
+    here = 1 if io.at_floor_1 else 2 if io.at_floor_2 else 3 if io.at_floor_3 else None
+    if here: mem.last = here
+    if not mem.target: mem.target = 1
+    if not mem.last: mem.last = 1
+    up = mem.target > mem.last and here != mem.target
+    down = mem.target < mem.last and here != mem.target
+    mem.moving = up or down
+    io.elevator_up = up
+    io.elevator_down = down
+run_plc("8-3", scan)
+"""),
     "5-4 utan larm": ("5-4", 2, """from fabriken import run_plc
 def scan(io, mem):
     if io.tank_level < 300:
@@ -228,7 +263,8 @@ run_plc("5-4", scan)
 
 def test_starter_files_for_debugging_levels_fail(tmp_path):
     """Startfilerna till 7-1 (saknar felhantering) och 7-2 (innehåller tre fel) ska inte klara nivån."""
-    for name in ("7-1_pumpfel_och_kabelbrott.py", "7-2_tre_tankar.py"):
+    for name in ("7-1_pumpfel_och_kabelbrott.py", "7-2_tre_tankar.py", "8-1_sorteringslinje.py",
+                 "8-2_tvapumpssystem.py", "8-3_hiss.py"):
         level = load_level(name.split("_")[0])
         assert compute_stars(level, run_quick_test(level, ROOT / "uppgifter" / name)) == 0
 
@@ -625,3 +661,65 @@ def test_switch_and_mixer():
     mixer.start()
     sim.advance(1.0)
     assert sw.is_on and abs(mixer._run_time - 1.0) < 0.02
+
+
+def test_elevator_moves_between_floors_and_detects_overrun():
+    from fabriken.components import Elevator
+
+    e = Elevator("elevator", 0, 0, floors=3, speed=0.5)
+    sim = make_sim(e)
+    assert e._floor() == 1
+    e._set_up(True)
+    sim.advance(2.0)
+    assert e._floor() == 2
+    e._set_up(False)
+    sim.advance(0.6)
+    assert e._visits == [2]
+    e._set_up(True)
+    sim.advance(2.5)
+    assert e._overrun
+    e._set_down(True)
+    sim.advance(0.1)
+    assert e._both
+
+
+def test_camera_gives_color_signal_in_plc():
+    from fabriken.plc import auto_signals
+
+    level = load_level("8-1")
+    names = {s.name: s for s in auto_signals(level)}
+    assert names["camera_color"].number and names["camera"].direction == "in"
+
+
+def test_export_and_class_overview(tmp_path, monkeypatch):
+    from fabriken.export import export_progress
+    from fabriken.klassoversikt import build
+
+    monkeypatch.setenv("FABRIKEN_HEADLESS", "1")
+    for i, name in enumerate(["Anna Ek", "Bo Ström"]):
+        monkeypatch.setenv("FABRIKEN_DATA", str(tmp_path / f"d{i}"))
+        progress.record("0-1", 3)
+        progress.record("5-1", i)
+        progress.record("X-1", 1)
+        path = export_progress(name, folder=tmp_path / "in")
+    assert path.name == "framsteg_Bo_Ström.json"
+    html_path, csv_path, n = build(tmp_path / "in")
+    assert n == 2 and "Anna Ek" in html_path.read_text(encoding="utf-8")
+    rows = csv_path.read_text(encoding="utf-8-sig").splitlines()
+    head = rows[0].split(";")
+    anna = rows[1].split(";")
+    assert anna[head.index("0-1")] == "3" and anna[head.index("5-1")] == "0" and anna[1] == "4"
+    assert "X-1" in head  # nivåer som inte följer med Fabriken (t.ex. lärarens egna) får egna kolumner
+
+
+def test_level_checker_accepts_templates_and_finds_problems(tmp_path):
+    from fabriken.kontrollera import check
+
+    for template in (ROOT / "mallar").glob("X-*.py"):
+        errors, warnings, info = check(template)
+        assert not errors and not warnings, (template, errors, warnings)
+    bad = tmp_path / "Y-1_trasig.py"
+    bad.write_text("from fabriken.level import Level\nfrom fabriken.components import Lamp\n"
+                   "level = Level(id='Y-2', title='T')\nlevel.add(Lamp('l', 40, 2))\n", encoding="utf-8")
+    errors, warnings, info = check(bad)
+    assert any("utanför golvet" in e for e in errors) and any("Y-2" in e for e in errors)

@@ -384,6 +384,17 @@ class PhotoSensor(Component):
 # =====================================================================  Färgkamera
 
 class ColorSensor(PhotoSensor):
+    """En kamera som ser färgen på lådan framför den.
+
+    I scanläget ger den två signaler: ``<namn>`` (True när en låda står framför) och
+    ``<namn>_color`` (\"red\", \"blue\", \"brown\" eller \"\" när ingen låda syns)."""
+
+    def _plc_signals(self):
+        def color():
+            box = self._box_in_front() if self._stuck is None else None
+            return box.color if box is not None else ""
+        return [(self.name, "in", False, self._sees_box), (f"{self.name}_color", "in", True, color)]
+
     kind = "Färgkamera"
     _commands = PhotoSensor._commands + ("color",)
 
@@ -475,10 +486,13 @@ class Pump(Component):
         self._angle = 0.0
         self._broken = False  # felinjektion: motorn går inte fast den fått startsignal
         self._pumped = 0.0  # liter som pumpats totalt
+        self._starts = 0  # hur många gånger pumpen har startats
 
     def start(self):
         """Starta pumpen."""
         self._alive()
+        if not self._running:
+            self._starts += 1
         self._running = True
 
     def stop(self):
@@ -1152,3 +1166,77 @@ class Mixer(Component):
 
     def _plc_signals(self):
         return [(self.name, "out", False, lambda v: self.start() if v else self.stop())]
+
+
+# =====================================================================  Hiss
+
+class Elevator(Component):
+    """En hiss i ett schakt. Våning 1 är längst ner.
+
+    Signaler i scanläget: ``<namn>_up`` och ``<namn>_down`` (motorn, utgångar) och
+    ``at_floor_1`` … ``at_floor_N`` (True när hisskorgen står vid våningen, ingångar)."""
+
+    kind = "Hiss"
+    _commands = ()
+    WINDOW = 0.04  # hur nära en våning korgen måste vara för att givaren ska ge True (i våningar)
+
+    def __init__(self, name, x, y, floors=3, floor_h=4, speed=0.5, floor=1):
+        super().__init__(name, x, y)
+        self.floors = floors
+        self.floor_h = floor_h
+        self.speed = speed  # våningar per sekund
+        self._pos = float(floor - 1)  # 0 = våning 1
+        self._up = False
+        self._down = False
+        self._both = False
+        self._overrun = False
+        self._visits = []  # våningar där hissen har stannat (minst 0,5 s)
+        self._still = 0.0
+        self._moved = False
+
+    def _floor(self):
+        """Våningen korgen står vid (1, 2, …) eller None mellan våningarna."""
+        k = round(self._pos)
+        return k + 1 if abs(self._pos - k) < self.WINDOW else None
+
+    def _moving(self):
+        return self._up != self._down
+
+    def update(self, dt):
+        if self._up and self._down:
+            self._both = True
+        if self._moving():
+            self._moved = True
+            self._still = 0.0
+            self._pos += (self.speed if self._up else -self.speed) * dt
+            top = self.floors - 1
+            if self._pos > top + 0.12 or self._pos < -0.12:
+                self._overrun = True
+            self._pos = max(-0.15, min(top + 0.15, self._pos))
+            return
+        floor = self._floor()
+        if floor is not None and self._moved:
+            self._still += dt
+            if self._still >= 0.5:
+                self._visits.append(floor)
+                self._moved = False
+
+    def tiles(self):
+        return (self.x, self.y, 2, self.floors * self.floor_h)
+
+    def floor_y(self, floor):
+        """Rutkoordinat (överkant) för en våning."""
+        return self.y + (self.floors - floor) * self.floor_h
+
+    def _set_up(self, v):
+        self._up = bool(v)
+
+    def _set_down(self, v):
+        self._down = bool(v)
+
+    def _plc_signals(self):
+        signals = [(f"at_floor_{k}", "in", False, (lambda k=k: self._floor() == k))
+                   for k in range(1, self.floors + 1)]
+        signals += [(f"{self.name}_up", "out", False, self._set_up),
+                    (f"{self.name}_down", "out", False, self._set_down)]
+        return signals

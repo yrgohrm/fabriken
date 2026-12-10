@@ -20,4 +20,8 @@
 7. Vill du se alla nivåer och dina stjärnor: öppna
    uppgifter\00_nivakarta.py och tryck F5.
 
+8. När läraren ber om dina framsteg: öppna
+   uppgifter\00_exportera_framsteg.py, tryck F5 och skriv ditt namn.
+   Lämna in filen som skapas.
+
 Mer hjälp finns i installationsguiden i lärplattformen.

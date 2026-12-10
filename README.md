@@ -21,9 +21,10 @@ level.conveyor.stop()
 | `losningar/` | Lösningsförslag för läraren (följer **inte** med i zip-filen) |
 | `tests/` | Automatiska tester |
 | `tools/bygg_zip.py` | Bygger zip-filen till lärplattformen |
+| `mallar/`, `EGNA_NIVAER.md` | Mallar och guide för lärarens egna nivåer |
 | `installera.bat`, `LAS_MIG.txt` | Följer med i zip-filen |
 
-## Nivåer (version 0.4)
+## Nivåer (version 0.5)
 
 | Nivå | Namn | Pass | Begrepp | Testfall |
 |---|---|---|---|---|
@@ -49,6 +50,9 @@ level.conveyor.stop()
 | 6-3 | Blandningsprocess | 6 | Sekvens i flera steg (GRAFCET-liknande) | 3 |
 | 7-1 | Pumpfel och kabelbrott | 7 | Felinjektion, larm, funktion för skalning | 5 |
 | 7-2 | Tre tankar med funktioner | 7 | Funktioner med return, listor, felsökning (startfilen har tre fel) | 3 |
+| 8-1 | Sorteringslinje (projekt) | 8 | Självhållning, flanker, listor som köer | 4 |
+| 8-2 | Tvåpumpssystem (projekt) | 8 | Hysteres, växling, hjälppump, pumpfel, funktioner | 4 |
+| 8-3 | Hiss med tre våningar (projekt) | 8 | Tillståndsmaskin, kö av anrop, timer | 4 |
 | S-1 | Sandlådan | – | Fri lek, alla komponenter (skriptläge) | – |
 | S-2 | PLC-sandlådan | – | Fri lek i scanläget | – |
 
@@ -102,7 +106,7 @@ run_plc("5-1", scan)
 | `Gate` | `is_closed` (klicka i fönstret för att öppna/stänga) |
 | `Press` | `start()`, `is_running` |
 | `Valve` | `open()`, `close()`, `is_open`, `flow` |
-| `ColorSensor` | som `PhotoSensor` + `color` (`"red"`, `"blue"`, `"brown"`) |
+| `ColorSensor` | som `PhotoSensor` + `color` (`"red"`, `"blue"`, `"brown"`). Scanläge: även `<namn>_color` |
 | `Pusher` | `push()` (väntar tills kolven är tillbaka), `is_out` |
 | `Bin` | `count` |
 | `Carton` | `count`, `wait_for_box()`, `replace()` |
@@ -110,6 +114,7 @@ run_plc("5-1", scan)
 | `Door` | Scanläge: `<namn>_motor_up`, `<namn>_motor_down`, `<namn>_is_open`, `<namn>_is_closed` |
 | `ObstacleSensor` | `is_blocked` (hinder ställs dit med musen) |
 | `Mixer` | `start()`, `stop()`, `is_running` |
+| `Elevator` | Scanläge: `<namn>_up`, `<namn>_down`, `at_floor_1` … `at_floor_N` |
 | `Box`, `BoxFeeder`, `TargetZone`, `Cabinet`, `Fence`, `TrafficLight` | Används bara i nivåfiler |
 
 **Felinjektion** (i ett testfalls `setup` eller med `seq.do(...)` under testet): `pump._broken = True` (pumpen går inte fast den fått startsignal), `photo_sensor._stuck = True/False` (givaren har fastnat), `level_transmitter._fault_ma = 0.0` (kabelbrott), `door._broken = True`. Se `7-1_pumpfel_och_kabelbrott.py`.
@@ -118,7 +123,14 @@ run_plc("5-1", scan)
 
 En nivå är en Python-fil som heter `<id>_<namn>.py` och skapar en variabel `level`. Se filerna i `fabriken/levels/` som exempel – `3-2_tvahandsmanover.py` visar testfall (`level.scenario(...)`), mål, kantfall och tips.
 
-I scanläget beror rätt svar på *när* saker händer. Där används en testsekvens (`fabriken/sequence.py`, se `5-1_start_och_stopp.py`): en operatör som trycker på knappar vid bestämda tider (`seq.press`, `seq.hold`, `seq.do`) och kontroller (`seq.check`, `seq.check_during`, `seq.check_within`, `seq.always`). Kontrollerna visas i panelen och bockas av medan testet går. Egna signaler, t.ex. tankens nivå i liter, läggs till med `level.io_input(...)` / `level.io_output(...)` (se `5-4_pump_med_hysteres.py`). Lägg egna nivåer i en mapp `nivaer` bredvid elevens program, eller ange en mapp i miljövariabeln `FABRIKEN_NIVAER`. En mall och en utförligare guide kommer i ett senare paket.
+I scanläget beror rätt svar på *när* saker händer. Där används en testsekvens (`fabriken/sequence.py`, se `5-1_start_och_stopp.py`): en operatör som trycker på knappar vid bestämda tider (`seq.press`, `seq.hold`, `seq.do`) och kontroller (`seq.check`, `seq.check_during`, `seq.check_within`, `seq.always`). Kontrollerna visas i panelen och bockas av medan testet går. Egna signaler, t.ex. tankens nivå i liter, läggs till med `level.io_input(...)` / `level.io_output(...)` (se `5-4_pump_med_hysteres.py`). Lägg egna nivåer i en mapp `nivaer` bredvid elevens program, eller ange en mapp i miljövariabeln `FABRIKEN_NIVAER`.
+
+**Mallar och guide:** se [EGNA_NIVAER.md](EGNA_NIVAER.md) och [`mallar/`](mallar/). Kontrollera en nivå med `python -m fabriken.kontrollera <nivåfil> [lösning.py]`.
+
+## Lärarverktyg
+
+- **Elevernas framsteg:** eleven kör `uppgifter/00_exportera_framsteg.py`, skriver sitt namn och lämnar in filen `framsteg_<namn>.json` på lärplattformen.
+- **Klassöversikt:** samla filerna i en mapp och kör `python -m fabriken.klassoversikt <mapp>`. Det skapar `klassoversikt.html` (stjärnor per elev och nivå, öppnas i webbläsaren) och `klassoversikt.csv` (för Excel). Lärarens egna nivåer får egna kolumner.
 
 ## För utvecklare
 

@@ -1,0 +1,45 @@
+# Egna nivåer i Fabriken
+
+En nivå är en vanlig Python-fil. Det enklaste sättet att göra en egen är att kopiera en mall i
+[`mallar/`](mallar/) eller en befintlig nivå i [`fabriken/levels/`](fabriken/levels/) och ändra i den.
+
+## 1. Skapa nivåfilen
+
+- Filnamnet ska vara `<id>_<namn>.py`, t.ex. `3-5_nodstopp.py`, och id:t ska vara samma som i `Level(id="3-5", ...)`.
+- Id som börjar med en siffra hamnar i det passet på nivåkartan. Andra id (t.ex. `X-1`) hamnar under "Övrigt".
+- Skriptnivå (pass 1–4): utgå från [`mallar/X-1_min_skriptniva.py`](mallar/X-1_min_skriptniva.py).
+- PLC-nivå (pass 5–8): utgå från [`mallar/X-2_min_plcniva.py`](mallar/X-2_min_plcniva.py). Lämna rutorna x ≥ 12 tomma, för där ritas PLC:n.
+
+## 2. Delarna i en nivå
+
+| Del | Vad | Exempel |
+|---|---|---|
+| Komponenter | Det som finns på golvet. Namnen blir `level.namn` i skriptläget och `io.namn` i scanläget. | `level.add(Lamp("red_lamp", 11, 6, color="red"))` |
+| Testfall | Varje testfall körs i snabbtestet. `setup()` ställer in startläget. `stars=2` = kantfall. | `level.scenario("Precis 500 liter", setup, stars=2)` |
+| Mål | Skriptläget: alla mål ska vara uppfyllda i 1,5 s. `optional=True` = extrauppgift (⭐⭐⭐). | `level.goal("Lampan lyser", lambda: lamp.is_on)` |
+| Misslyckanden | Testfallet misslyckas direkt. | `level.fail_if("Tanken svämmade över!", lambda: tank.has_overflowed)` |
+| Testsekvens | Scanläget: operatör + kontroller över tid. | `seq.press(...)`, `seq.check(...)`, `seq.always(...)` |
+| Tips | Visas ett i taget efter misslyckade försök. | `level.hint("Använd if och else.")` |
+
+Komponenterna finns i [`fabriken/components.py`](fabriken/components.py) och listas i [README.md](README.md#komponenter).
+Felinjektion (trasig pump, givare som fastnat, kabelbrott) beskrivs också där.
+
+**Stjärnor:** ⭐ alla vanliga testfall klaras · ⭐⭐ även kantfallen · ⭐⭐⭐ även extramålen.
+
+## 3. Kontrollera nivån
+
+```
+python -m fabriken.kontrollera mallar/X-1_min_skriptniva.py
+python -m fabriken.kontrollera mallar/X-1_min_skriptniva.py min_losning.py
+```
+
+Den första raden kontrollerar att nivån går att ladda, att allt ligger på golvet och att testfallen går att
+starta. Den andra kör dessutom snabbtestet med din lösning – en bra lösning ska få tre stjärnor. Skriv
+gärna också en *felaktig* lösning och kontrollera att den INTE klarar nivån.
+
+## 4. Dela ut nivån
+
+1. Lägg nivåfilen i `uppgifter/nivaer/` och en startfil för eleverna i `uppgifter/` (se [`mallar/startfil_plc.py`](mallar/startfil_plc.py)).
+2. Bygg en ny zip: `python tools/bygg_zip.py`. Nivån kommer med automatiskt och syns på nivåkartan.
+
+Eleverna kan också få bara de två filerna och lägga dem i sina egna `uppgifter/` och `uppgifter/nivaer/`.

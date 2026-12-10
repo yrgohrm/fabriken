@@ -10,9 +10,10 @@ import os
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
+from .export import export_progress  # noqa: E402
 from .levelmap import show_map  # noqa: E402
 from .runner import run_plc, start_level, wait  # noqa: E402
 
-__all__ = ["start_level", "wait", "run_plc", "show_map", "__version__"]
+__all__ = ["start_level", "wait", "run_plc", "show_map", "export_progress", "__version__"]

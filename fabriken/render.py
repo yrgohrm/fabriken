@@ -7,7 +7,7 @@ import pygame
 from . import __version__
 from .components import (
     DIRECTIONS, Bin, Box, BoxFeeder, Button, Cabinet, Carton, ColorSensor, Conveyor, Display, Fence,
-    Door, Gate, Lamp, LevelTransmitter, Mixer, ObstacleSensor, PhotoSensor, Press, Pump, Pusher, Switch, Tank,
+    Door, Elevator, Gate, Lamp, LevelTransmitter, Mixer, ObstacleSensor, PhotoSensor, Press, Pump, Pusher, Switch, Tank,
     TargetZone, TrafficLight, Valve,
 )
 from .engine import COMPLETED, FAILED
@@ -205,6 +205,8 @@ class Renderer:
             pos, anchor = (px(x + w) + 6, px(y + 0.55)), "midleft"
         elif isinstance(c, Door):
             pos, anchor = (px(x + w) + 14, px(y + 0.5)), "midleft"
+        elif isinstance(c, Elevator):
+            pos, anchor = (px(x + 1), px(y + h) + 4), "midtop"
         elif isinstance(c, ObstacleSensor):
             pos, anchor = (px(x + w) + 14, px(y + 0.5)), "midleft"
         elif isinstance(c, Mixer):
@@ -905,8 +907,14 @@ def _fmt_value(v):
     if isinstance(v, float):
         txt = f"{v:.2f}".rstrip("0").rstrip(".") if abs(v) < 1e6 else f"{v:.3g}"
         return txt.replace(".", ",")
-    if isinstance(v, (int, str)):
-        return str(v)[:12]
+    if isinstance(v, int):
+        return str(v)
+    if isinstance(v, str):
+        txt = '"' + v + '"'
+        return txt if len(txt) <= 12 else txt[:11] + "…"
+    if isinstance(v, (list, tuple, dict, set)):
+        txt = repr(v)
+        return txt if len(txt) <= 14 else txt[:13] + "…"
     return type(v).__name__
 
 
@@ -1001,6 +1009,38 @@ def draw_mixer(self, m):
     pygame.draw.circle(self.screen, (90, 240, 120) if m._running else (40, 60, 45), (cx, cy), 5)
 
 
+def draw_elevator(self, e):
+    s = self.screen
+    shaft = pygame.Rect(px(e.x), px(e.y), 2 * TILE, px(e.floors * e.floor_h))
+    pygame.draw.rect(self.overlay, (0, 0, 0, 90), shaft.move(4, 5))
+    pygame.draw.rect(s, (30, 33, 38), shaft)
+    pygame.draw.rect(s, (110, 116, 126), shaft, 3)
+    for k in range(1, e.floors + 1):
+        top = px(e.floor_y(k))
+        bottom = top + px(e.floor_h)
+        pygame.draw.line(s, (90, 96, 106), (shaft.left - 14, bottom), (shaft.left, bottom), 4)
+        self.text(f"VÅN {k}", self.f.tiny, MUTED, (shaft.left - 16, bottom - 4), "bottomright")
+        on = e._floor() == k
+        led = (shaft.right + 8, bottom - 14)
+        pygame.draw.circle(s, GOOD if on else (60, 66, 74), led, 5)
+    # korgen: våning 1 längst ner
+    car_h = px(e.floor_h) - 12
+    bottom1 = px(e.floor_y(1)) + px(e.floor_h)
+    car_bottom = bottom1 - int(e._pos * px(e.floor_h))
+    car = pygame.Rect(shaft.left + 6, car_bottom - car_h, shaft.w - 12, car_h - 4)
+    pygame.draw.rect(s, (150, 120, 70), car, border_radius=4)
+    pygame.draw.rect(s, (220, 190, 120), car, 2, border_radius=4)
+    pygame.draw.line(s, (90, 70, 40), (car.centerx, car.top + 4), (car.centerx, car.bottom - 4), 2)
+    pygame.draw.line(s, (90, 96, 106), (car.centerx, shaft.top), (car.centerx, car.top), 2)
+    if e._moving():
+        sign = -1 if e._up else 1
+        cx, cy = car.centerx, car.centery
+        pygame.draw.polygon(s, STAR, [(cx - 9, cy - 6 * sign), (cx + 9, cy - 6 * sign), (cx, cy + 8 * sign)])
+    if e._overrun:
+        self.text("UTANFÖR!", self.f.bold, BAD, car.center, "center")
+
+
+Renderer.draw_elevator = draw_elevator
 Renderer._fault_badge = _fault_badge
 Renderer.draw_switch = draw_switch
 Renderer.draw_traffic_light = draw_traffic_light
@@ -1031,6 +1071,7 @@ DRAW_ORDER = [
     (Display, Renderer.draw_display),
     (TrafficLight, Renderer.draw_traffic_light),
     (Door, Renderer.draw_door),
+    (Elevator, Renderer.draw_elevator),
     (ObstacleSensor, Renderer.draw_obstacle),
     (Mixer, Renderer.draw_mixer),
     (Switch, Renderer.draw_switch),
