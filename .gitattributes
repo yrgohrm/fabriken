@@ -1,0 +1,6 @@
+* text=auto
+# Filerna som följer med i zip-filen till Windows ska ha Windows-radslut
+*.bat text eol=crlf
+LAS_MIG.txt text eol=crlf
+*.py text eol=lf
+*.png binary

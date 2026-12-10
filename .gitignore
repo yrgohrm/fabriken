@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+.venv/
+venv/
+
+# Test och verktyg
+.pytest_cache/
+.coverage
+
+# Byggda filer (zip och wheel skapas med tools/bygg_zip.py)
+dist/
+
+# Elevers framsteg om de råkar hamna här
+framsteg.json
+
+# Editorer och OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
