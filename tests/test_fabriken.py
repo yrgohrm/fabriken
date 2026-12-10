@@ -723,3 +723,41 @@ def test_level_checker_accepts_templates_and_finds_problems(tmp_path):
                    "level = Level(id='Y-2', title='T')\nlevel.add(Lamp('l', 40, 2))\n", encoding="utf-8")
     errors, warnings, info = check(bad)
     assert any("utanför golvet" in e for e in errors) and any("Y-2" in e for e in errors)
+
+
+def test_records_are_saved_and_shown_in_toplist(tmp_path, monkeypatch):
+    from fabriken.export import export_progress
+    from fabriken.klassoversikt import build, toplists
+
+    sd = {"name": "Tid", "unit": "s", "lower_is_better": True}
+    monkeypatch.setenv("FABRIKEN_HEADLESS", "1")
+    for i, (name, times) in enumerate([("Anna", [12.0, 10.5, 11.0]), ("Bo", [9.8])]):
+        monkeypatch.setenv("FABRIKEN_DATA", str(tmp_path / f"d{i}"))
+        for t in times:
+            entry = progress.record("8-3", 3, t, sd)
+        progress.record("8-3", 0, 5.0, sd)  # räknas inte: nivån inte klar
+        export_progress(name, folder=tmp_path / "in")
+    assert entry["best_score"] == 9.8
+    top = toplists(__import__("fabriken.klassoversikt", fromlist=["x"]).read_exports(tmp_path / "in"))
+    assert top["8-3"][2] == [("Bo", 9.8), ("Anna", 10.5)]
+    html_path, _, _ = build(tmp_path / "in")
+    assert "Topplistor" in html_path.read_text(encoding="utf-8")
+
+
+def test_effects_react_to_events_without_sound():
+    import pygame
+
+    from fabriken.effects import Effects
+
+    pygame.init()
+    tank = Tank("t", 0, 0, capacity=100, level=99)
+    pump = Pump("p", 0, 0, tank, flow=600)
+    sim = make_sim(tank, pump)
+    fx = Effects(sound=False)
+    fx.update(sim, 0.02)
+    pump.start()
+    sim.advance(1.0)
+    fx.update(sim, 0.02)
+    assert len(fx.particles) > 20 and not fx.sounds.enabled
+    surface = pygame.Surface((720, 640), pygame.SRCALPHA)
+    fx.draw(surface)

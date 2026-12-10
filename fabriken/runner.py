@@ -77,7 +77,7 @@ def _prepare(level):
     safe_print(f"Fabriken {__version__} – Nivå {level.id}: {level.title}")
     scenarios = level.all_scenarios()
     script = _script_path()
-    rows = stars = None
+    rows = stars = record = None
     hints = []
     if env("FABRIKEN_SCENARIO") is not None:
         index = int(env("FABRIKEN_SCENARIO"))
@@ -85,17 +85,22 @@ def _prepare(level):
         safe_print(f"Testar ditt program mot {len(scenarios)} testfall …")
         results = quicktest.run_quick_test(level, script)
         stars = compute_stars(level, results)
-        entry = progress.record(level.id, stars)
+        sd = level.score_def
+        score = results[sd["scenario"]].get("score") if sd is not None and sd["scenario"] < len(results) else None
+        entry = progress.record(level.id, stars, score, sd)
+        if score is not None and stars > 0:
+            record = {"name": sd["name"], "unit": sd["unit"], "value": score,
+                      "best": entry.get("best_score"), "new": entry.get("new_record", False)}
         hints = level.hints[:min(len(level.hints), entry.get("failed", 0))]
         rows = quicktest.summarize(level, results)
-        quicktest.print_report(level, rows, stars, hints)
+        quicktest.print_report(level, rows, stars, hints, record)
         failed = [i for i, r in enumerate(results) if r.get("state") != COMPLETED]
         index = failed[0] if failed else random.randrange(len(scenarios))
     else:
         index = 0
     if len(scenarios) > 1:
         safe_print(f'\nFönstret visar testfallet "{scenarios[index % len(scenarios)].name}".')
-    return index, rows, stars, hints
+    return index, rows, stars, hints, record
 
 
 def _is_sandbox(level):
@@ -103,8 +108,9 @@ def _is_sandbox(level):
     return not (level.goals or level.scenarios or level.fail_rules)
 
 
-def _new_sim(level, index, rows, stars, hints):
+def _new_sim(level, index, rows, stars, hints, record=None):
     sim = Simulation(level, index)
+    sim.record = record
     sim.test_results = rows
     sim.stars = stars
     sim.hints = hints

@@ -1240,3 +1240,33 @@ class Elevator(Component):
         signals += [(f"{self.name}_up", "out", False, self._set_up),
                     (f"{self.name}_down", "out", False, self._set_down)]
         return signals
+
+
+# =====================================================================  Stoppur (för nivåfiler)
+
+class Stopwatch(Component):
+    """Osynligt stoppur för rekord: ``time`` blir simuleringstiden första gången ``condition()`` är True.
+
+    Används i nivåfiler tillsammans med ``level.score(...)``, se 8-3_hiss.py."""
+
+    kind = "Stoppur"
+    listed = False
+
+    def __init__(self, condition):
+        super().__init__(None)
+        self._condition = condition
+        self._now = 0.0
+        self._time = None
+
+    @property
+    def time(self):
+        """Tiden (sekunder) då villkoret först blev sant, eller None."""
+        return self._time
+
+    def update(self, dt):
+        self._now += dt
+        if self._time is None and self._condition():
+            self._time = round(self._now, 2)
+
+    def tiles(self):
+        return (0, 0, 0, 0)

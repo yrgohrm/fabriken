@@ -139,6 +139,7 @@ class Renderer:
         self.f = Fonts()
         self.overlay = pygame.Surface(WINDOW_SIZE, pygame.SRCALPHA)
         self.t = 0.0  # verklig tid för animationer
+        self.effects = None  # partiklar och ljud (effects.py), sätts av fönstret
         self.paused = False
         self.speed = 1.0
         self.controls = {}  # knapparna i PLC-panelen: namn -> Rect (läses av app.py)
@@ -146,6 +147,8 @@ class Renderer:
     # ================================================================ huvudfunktion
     def draw(self, sim, dt):
         self.t += dt
+        if self.effects is not None:
+            self.effects.update(sim, dt)
         self.overlay.fill((0, 0, 0, 0))
         self._floor()
         comps = list(sim.level.components)
@@ -153,10 +156,16 @@ class Renderer:
             for c in comps:
                 if type(c) is cls:
                     fn(self, c)
+        if self.effects is not None:
+            self.effects.draw(self.overlay)
         self.screen.blit(self.overlay, (0, 0))
         for c in comps:
             if c.name and c.listed:
                 self._name_label(c)
+        if self.effects is not None:
+            dx, dy = self.effects.offset()
+            if dx or dy:  # skaka golvet när något går fel
+                self.screen.subsurface((0, 0, GRID_PX_W, GRID_PX_H)).scroll(dx, dy)
         if sim.plc is not None:
             self._plc_box(sim)
         self._banner(sim)
@@ -746,6 +755,17 @@ class Renderer:
         self.text(txt, self.f.bold, col, (status.x + 10, status.centery), "midleft")
         self.text(f"{sim.time:6.1f} s", self.f.code_b, TEXT, (status.right - 10, status.centery), "midright")
         y = status.bottom + 12
+
+        # ---- rekord
+        rec = getattr(sim, "record", None)
+        if rec is not None:
+            from .quicktest import record_text
+            box = pygame.Rect(x, y, w, 28)
+            col = STAR if rec["new"] else ACCENT
+            pygame.draw.rect(s, lerp_color(PANEL_BG, col, 0.18), box, border_radius=6)
+            pygame.draw.rect(s, col, box, 1, border_radius=6)
+            self.text(record_text(rec), self.f.small, col, (box.x + 10, box.centery), "midleft")
+            y = box.bottom + 12
 
         # ---- tips
         if sim.hints and sim.stars == 0:

@@ -24,7 +24,7 @@ level.conveyor.stop()
 | `mallar/`, `EGNA_NIVAER.md` | Mallar och guide för lärarens egna nivåer |
 | `installera.bat`, `LAS_MIG.txt` | Följer med i zip-filen |
 
-## Nivåer (version 0.5)
+## Nivåer (version 0.6)
 
 | Nivå | Namn | Pass | Begrepp | Testfall |
 |---|---|---|---|---|
@@ -52,7 +52,7 @@ level.conveyor.stop()
 | 7-2 | Tre tankar med funktioner | 7 | Funktioner med return, listor, felsökning (startfilen har tre fel) | 3 |
 | 8-1 | Sorteringslinje (projekt) | 8 | Självhållning, flanker, listor som köer | 4 |
 | 8-2 | Tvåpumpssystem (projekt) | 8 | Hysteres, växling, hjälppump, pumpfel, funktioner | 4 |
-| 8-3 | Hiss med tre våningar (projekt) | 8 | Tillståndsmaskin, kö av anrop, timer | 4 |
+| 8-3 | Hiss med tre våningar (projekt) | 8 | Tillståndsmaskin, kö av anrop, timer. Rekord: tid för tre anrop | 4 |
 | S-1 | Sandlådan | – | Fri lek, alla komponenter (skriptläge) | – |
 | S-2 | PLC-sandlådan | – | Fri lek i scanläget | – |
 
@@ -67,6 +67,12 @@ När eleven trycker F5 körs programmet först mot alla nivåns testfall, var oc
 Tipsen låses upp ett i taget: efter första misslyckade försöket visas tips 1, efter andra tips 2, osv.
 
 Framstegen sparas i `%APPDATA%\Fabriken\framsteg.json` och visas på nivåkartan (`uppgifter/00_nivakarta.py` eller `python -m fabriken`). Nivåkartan visar vilken nivå som är "NÄSTA" men låser inga nivåer – elever som missat ett pass ska kunna hoppa direkt till rätt nivå.
+
+## Effekter, ljud och rekord
+
+- **Effekter:** konfetti när nivån är klar, plask när tanken svämmar över, damm när en låda hamnar på golvet och golvet som skakar när något går fel. Effekterna ritas bara i fönstret och påverkar aldrig simuleringen eller snabbtestet (`effects.py`).
+- **Ljud:** korta ljud som skapas i programmet (ingen ljudfil eller numpy behövs). **M** i fönstret stänger av ljudet; `FABRIKEN_SOUND=0` stänger av det helt. Saknas ljudkort blir det tyst.
+- **Rekord:** en nivå kan ha ett rekord att tävla om med `level.score(...)` (se 8-3). Eleven ser sitt resultat och sitt rekord efter snabbtestet. Klassöversikten visar en topplista från elevernas inlämnade filer.
 
 ## Scanläget (pass 5 och framåt)
 
@@ -115,6 +121,7 @@ run_plc("5-1", scan)
 | `ObstacleSensor` | `is_blocked` (hinder ställs dit med musen) |
 | `Mixer` | `start()`, `stop()`, `is_running` |
 | `Elevator` | Scanläge: `<namn>_up`, `<namn>_down`, `at_floor_1` … `at_floor_N` |
+| `Stopwatch` | Används bara i nivåfiler, för rekord (`level.score`) |
 | `Box`, `BoxFeeder`, `TargetZone`, `Cabinet`, `Fence`, `TrafficLight` | Används bara i nivåfiler |
 
 **Felinjektion** (i ett testfalls `setup` eller med `seq.do(...)` under testet): `pump._broken = True` (pumpen går inte fast den fått startsignal), `photo_sensor._stuck = True/False` (givaren har fastnat), `level_transmitter._fault_ma = 0.0` (kabelbrott), `door._broken = True`. Se `7-1_pumpfel_och_kabelbrott.py`.
@@ -130,7 +137,7 @@ I scanläget beror rätt svar på *när* saker händer. Där används en testsek
 ## Lärarverktyg
 
 - **Elevernas framsteg:** eleven kör `uppgifter/00_exportera_framsteg.py`, skriver sitt namn och lämnar in filen `framsteg_<namn>.json` på lärplattformen.
-- **Klassöversikt:** samla filerna i en mapp och kör `python -m fabriken.klassoversikt <mapp>`. Det skapar `klassoversikt.html` (stjärnor per elev och nivå, öppnas i webbläsaren) och `klassoversikt.csv` (för Excel). Lärarens egna nivåer får egna kolumner.
+- **Klassöversikt:** samla filerna i en mapp och kör `python -m fabriken.klassoversikt <mapp>`. Det skapar `klassoversikt.html` (stjärnor per elev och nivå, öppnas i webbläsaren) och `klassoversikt.csv` (för Excel). Lärarens egna nivåer får egna kolumner. Nivåer med rekord får en topplista under tabellen – bra att visa på projektorn.
 
 ## För utvecklare
 
@@ -141,7 +148,7 @@ python -m pytest tests
 python tools/bygg_zip.py
 ```
 
-Miljövariabler för test och skärmbilder: `FABRIKEN_HEADLESS=1` (inget fönster), `FABRIKEN_SPEED=10` (snabbare), `FABRIKEN_AUTOCLOSE=1` (stäng när nivån är avgjord), `FABRIKEN_TIMEOUT=30` (sim-sekunder), `FABRIKEN_SCREENSHOT=fil.png`, `FABRIKEN_SCREENSHOT_AT=2.5`, `FABRIKEN_QUICKTEST=0` (hoppa över snabbtestet), `FABRIKEN_SCENARIO=2` (visa ett visst testfall), `FABRIKEN_DATA=mapp` (var framstegen sparas).
+Miljövariabler för test och skärmbilder: `FABRIKEN_HEADLESS=1` (inget fönster), `FABRIKEN_SPEED=10` (snabbare), `FABRIKEN_AUTOCLOSE=1` (stäng när nivån är avgjord), `FABRIKEN_TIMEOUT=30` (sim-sekunder), `FABRIKEN_SCREENSHOT=fil.png`, `FABRIKEN_SCREENSHOT_AT=2.5`, `FABRIKEN_QUICKTEST=0` (hoppa över snabbtestet), `FABRIKEN_SCENARIO=2` (visa ett visst testfall), `FABRIKEN_DATA=mapp` (var framstegen sparas), `FABRIKEN_SOUND=0` (inget ljud).
 
 ### Hur det fungerar
 

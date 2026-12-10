@@ -119,7 +119,20 @@ def stars_text(stars):
     return "★" * stars + "☆" * (3 - stars)
 
 
-def print_report(level, rows, stars, hints):
+def _num(v):
+    return f"{v:.2f}".rstrip("0").rstrip(".").replace(".", ",")
+
+
+def record_text(record):
+    txt = f"{record['name']}: {_num(record['value'])} {record['unit']}"
+    if record["new"]:
+        return txt + "  – NYTT REKORD!"
+    if record["best"] is not None and record["best"] != record["value"]:
+        return txt + f"  (ditt rekord: {_num(record['best'])} {record['unit']})"
+    return txt
+
+
+def print_report(level, rows, stars, hints, record=None):
     safe_print(f"\nSnabbtest av nivå {level.id} – {len(rows)} testfall:")
     for name, ok, why, edge in rows:
         tag = " (kantfall)" if edge else ""
@@ -132,6 +145,8 @@ def print_report(level, rows, stars, hints):
         safe_print(f"Nivån är klar! Vill du ha fler stjärnor: klara även {what}.")
     else:
         safe_print("Full pott – snyggt jobbat!")
+    if record is not None:
+        safe_print(("🏆 " if record["new"] else "⏱ ") + record_text(record))
     if hints and stars == 0:
         safe_print("")
         for i, h in enumerate(hints, 1):

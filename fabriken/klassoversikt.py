@@ -55,6 +55,38 @@ def best(export, level_id):
     return min(3, int(entry.get("best_stars", 0)))
 
 
+def toplists(students):
+    """Topplistor för nivåer med rekord: {nivå: (rekordnamn, enhet, [(namn, värde), …])}, bäst först."""
+    lists = {}
+    for name, e in students.items():
+        for lid, entry in e.get("levels", {}).items():
+            if entry.get("best_score") is None:
+                continue
+            key = lists.setdefault(lid, [entry.get("score_name", "Rekord"), entry.get("score_unit", ""),
+                                         entry.get("lower_is_better", True), []])
+            key[3].append((name, entry["best_score"]))
+    result = {}
+    for lid, (title, unit, lower, rows) in sorted(lists.items()):
+        rows.sort(key=lambda r: r[1], reverse=not lower)
+        result[lid] = (title, unit, rows)
+    return result
+
+
+def toplists_html(students, titles):
+    parts = []
+    for lid, (title, unit, rows) in toplists(students).items():
+        items = "".join(
+            f"<li><b>{html.escape(n)}</b> – {str(v).replace('.', ',')} {html.escape(unit)}</li>" for n, v in rows[:10])
+        parts.append(f'<div class="top"><h3>🏆 {html.escape(lid)} {html.escape(titles.get(lid, ""))}</h3>'
+                     f'<p>{html.escape(title)}</p><ol>{items}</ol></div>')
+    if not parts:
+        return ""
+    return ('<h2>Topplistor</h2><div class="tops">' + "".join(parts) + "</div>"
+            "<style>.tops{display:flex;gap:24px;flex-wrap:wrap}.top{border:1px solid #ddd;padding:8px 18px;"
+            "border-radius:8px;min-width:220px}.top h3{margin:6px 0 0}.top p{margin:2px 0 6px}"
+            ".top li{margin:3px 0}</style>")
+
+
 def build(folder):
     folder = Path(folder)
     students = read_exports(folder)
@@ -133,6 +165,7 @@ td.tot {{ font-weight: bold; }} td.sum {{ background: #f3f3f3; font-weight: bold
 </table></body></html>
 """
     html_path = folder / "klassoversikt.html"
+    page = page.replace("</body>", toplists_html(students, dict((lid, t) for lid, t, _ in levels)) + "</body>")
     html_path.write_text(page, encoding="utf-8")
     return html_path, csv_path, len(names)
 

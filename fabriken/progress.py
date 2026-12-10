@@ -40,10 +40,24 @@ def save(data):
         pass  # framsteg är trevligt men får aldrig stoppa eleven
 
 
-def record(level_id, stars):
-    """Spara resultatet av ett snabbtest. Returnerar nivåns post."""
+def record(level_id, stars, score=None, score_def=None):
+    """Spara resultatet av ett snabbtest. Returnerar nivåns post.
+
+    ``score`` är ett rekordvärde (se Level.score). ``entry["new_record"]`` blir True om det slog
+    det gamla rekordet."""
     data = load()
     entry = data.setdefault(level_id, {"best_stars": 0, "attempts": 0, "failed": 0})
+    entry.pop("new_record", None)
+    if score is not None and score_def is not None and stars > 0:
+        best = entry.get("best_score")
+        lower = score_def.get("lower_is_better", True)
+        if best is None or (score < best if lower else score > best):
+            entry["new_record"] = best is not None
+            entry["best_score"] = score
+        entry["last_score"] = score
+        entry["score_name"] = score_def["name"]
+        entry["score_unit"] = score_def["unit"]
+        entry["lower_is_better"] = lower
     entry["attempts"] = entry.get("attempts", 0) + 1
     if stars == 0:
         entry["failed"] = entry.get("failed", 0) + 1

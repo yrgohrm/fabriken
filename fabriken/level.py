@@ -68,6 +68,7 @@ class Level:
         self.goals = []
         self.fail_rules = []
         self.custom_signals = []  # (namn, "in"/"out", analog, funktion) – egna signaler i scanläget
+        self.score_def = None  # rekord/topplista, se score()
 
     def io_input(self, name, read, number=False):
         """(Scanläge) En egen ingång ``io.<name>``. ``read()`` returnerar värdet, t.ex. tankens nivå."""
@@ -93,6 +94,18 @@ class Level:
     def scenario(self, name, setup=None, stars=1):
         """Lägg till ett testfall. Alla testfall körs i snabbtestet; elevens kod måste klara alla."""
         self.scenarios.append(Scenario(name, setup, stars))
+
+    def score(self, name, unit, value, scenario=0, lower_is_better=True):
+        """Ett rekord att tävla om, t.ex. tid. ``value()`` läses av när testfallet ``scenario``
+        (nummer eller namn) är klart. Eleven ser sitt rekord efter snabbtestet, och läraren kan visa en
+        topplista med klassöversikten. Rekord räknas bara när nivån är klar (minst en stjärna)."""
+        names = [sc.name for sc in self.all_scenarios()]
+        if isinstance(scenario, str):
+            if scenario not in names:
+                raise FabrikenFel(f"score(): det finns inget testfall som heter {scenario!r}.")
+            scenario = names.index(scenario)
+        self.score_def = {"name": name, "unit": unit, "value": value, "scenario": scenario,
+                          "lower_is_better": lower_is_better}
 
     def hint(self, text):
         """Ett tips. Tipsen visas ett i taget efter misslyckade försök."""

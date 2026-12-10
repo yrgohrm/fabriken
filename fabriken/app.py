@@ -64,6 +64,9 @@ class App:
             pygame.display.set_caption(f"Fabriken – Nivå {lv.id}: {lv.title}")
             screen = pygame.display.set_mode(WINDOW_SIZE)
             renderer = Renderer(screen)
+            from .effects import Effects
+
+            renderer.effects = Effects(sound=not self.headless)
             self.renderer = renderer
             renderer.draw(self.sim, 0)
             pygame.display.flip()
@@ -99,6 +102,8 @@ class App:
                     self._mouse_down(event.pos)
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 3:
                     self._lock_button(event.pos)
+                elif event.type == pygame.KEYDOWN and event.key == pygame.K_m:
+                    renderer.effects.toggle_mute()
                 elif event.type == pygame.KEYDOWN and sim.plc is not None:
                     self._key(pygame, event.key)
                 elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:

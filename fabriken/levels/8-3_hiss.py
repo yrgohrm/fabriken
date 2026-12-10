@@ -1,5 +1,5 @@
 """Nivå 8-3 (projekt): Hiss med tre våningar. Tillståndsmaskin, listor (kö av anrop)."""
-from fabriken.components import Button, Display, Elevator
+from fabriken.components import Button, Display, Elevator, Stopwatch
 from fabriken.level import Level
 from fabriken.sequence import TestSequence
 
@@ -12,7 +12,8 @@ level = Level(
         "Projekt. Ett tryck på call_1, call_2 eller call_3 ska skicka hissen till den våningen. Motorn: "
         "elevator_up / elevator_down. at_floor_N är True när korgen står vid våning N – stanna där och "
         "stå still minst 1 sekund (dörrarna). Anrop som görs medan hissen åker ska inte glömmas bort.\n\n"
-        "Extra: floor_display visar vilken våning hissen senast var vid."
+        "Extra: floor_display visar vilken våning hissen senast var vid.\n\n"
+        "Rekord: hur snabbt klarar hissen testfallet \"Tre anrop på en gång\"?"
     ),
 )
 
@@ -23,6 +24,7 @@ for k in (1, 2, 3):
     calls.append(level.add(Button(f"call_{k}", 7, y, color="yellow", label=f"Våning {k}")))
 display = level.add(Display("floor_display", 9, 2, label="Våning", decimals=0, width=2))
 seq = level.add(TestSequence())
+watch = level.add(Stopwatch(lambda: all(f in elevator._visits for f in (1, 2, 3))))
 last = {"floor": 1}
 
 level.fail_if("Motorn fick köra åt båda hållen samtidigt!", lambda: elevator._both)
@@ -87,6 +89,8 @@ level.scenario("Tre resor", trips)
 level.scenario("Anrop till samma våning", same_floor)
 level.scenario("Tre anrop på en gång", many_calls, stars=2)
 level.scenario("Anrop medan hissen åker", call_while_moving, stars=2)
+
+level.score("Tid för tre anrop", "s", lambda: watch.time - 1.0, scenario="Tre anrop på en gång")
 
 level.hint("Rita tillståndsdiagrammet: STÅR STILL, ÅKER UPP, ÅKER NER. Vad gör att hissen byter tillstånd?")
 level.hint("Spara anropen i en lista: mem.calls = [] första scanningen, och mem.calls.append(k) när call_k trycks "

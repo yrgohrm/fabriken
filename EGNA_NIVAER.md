@@ -20,9 +20,13 @@ En nivå är en vanlig Python-fil. Det enklaste sättet att göra en egen är at
 | Misslyckanden | Testfallet misslyckas direkt. | `level.fail_if("Tanken svämmade över!", lambda: tank.has_overflowed)` |
 | Testsekvens | Scanläget: operatör + kontroller över tid. | `seq.press(...)`, `seq.check(...)`, `seq.always(...)` |
 | Tips | Visas ett i taget efter misslyckade försök. | `level.hint("Använd if och else.")` |
+| Rekord | Valfritt: ett värde att tävla om, t.ex. tid. Läses av när ett visst testfall är klart. | `level.score("Tid", "s", lambda: watch.time, scenario="Snabbt")` |
 
 Komponenterna finns i [`fabriken/components.py`](fabriken/components.py) och listas i [README.md](README.md#komponenter).
 Felinjektion (trasig pump, givare som fastnat, kabelbrott) beskrivs också där.
+
+Rekord mäts ofta med ett osynligt stoppur: `watch = level.add(Stopwatch(lambda: villkor))` ger
+`watch.time` = tiden då villkoret först blev sant. Se `fabriken/levels/8-3_hiss.py`.
 
 **Stjärnor:** ⭐ alla vanliga testfall klaras · ⭐⭐ även kantfallen · ⭐⭐⭐ även extramålen.
 

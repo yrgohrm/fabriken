@@ -37,6 +37,7 @@ class Simulation:
         self.student_blocked = False  # True medan elevens program väntar i wait() o.d.
         self.student_error = None
         self.test_results = None  # snabbtestets resultat (visas i panelen)
+        self.record = None  # rekord från snabbtestet (se Level.score)
         self.stars = None
         self.hints = []  # tips som visas i panelen
         self.plc = None  # sätts av run_plc() i scanläget
@@ -116,7 +117,16 @@ class Simulation:
 
     def result(self):
         """Resultatet av en körning, som skickas från snabbtestet."""
+        score = None
+        sd = self.level.score_def
+        if sd is not None and sd["scenario"] == self.scenario_index and self.state == COMPLETED:
+            try:
+                value = sd["value"]()
+                score = None if value is None else round(float(value), 2)
+            except Exception:  # noqa: BLE001 - ett trasigt rekord får inte fälla nivån
+                score = None
         return {
+            "score": score,
             "scenario": self.scenario_index,
             "state": self.state,
             "message": self.message,
