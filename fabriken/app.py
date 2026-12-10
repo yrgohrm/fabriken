@@ -19,7 +19,7 @@ import time
 import traceback
 from time import sleep as _sleep
 
-from .components import Button, Gate
+from .components import Button, Gate, ObstacleSensor, Switch
 from .engine import RUNNING
 from .errors import safe_print
 
@@ -187,11 +187,15 @@ class App:
             return
         tx, ty = pos[0] / TILE, pos[1] / TILE
         for c in self.sim.level.components:
-            if isinstance(c, (Button, Gate)):
+            if isinstance(c, (Button, Gate, Switch, ObstacleSensor)):
                 x, y, w, h = c.tiles()
                 if x <= tx < x + w and y <= ty < y + h:
                     if isinstance(c, Gate):
                         c._set_closed(not c._closed)
+                    elif isinstance(c, Switch):
+                        c._set_on(not c._on)
+                    elif isinstance(c, ObstacleSensor):
+                        c._set_blocked(not c._blocked)
                     else:
                         c._locked = False
                         c._set_pressed(True)

@@ -7,7 +7,8 @@ import pygame
 from . import __version__
 from .components import (
     DIRECTIONS, Bin, Box, BoxFeeder, Button, Cabinet, Carton, ColorSensor, Conveyor, Display, Fence,
-    Gate, Lamp, LevelTransmitter, PhotoSensor, Press, Pump, Pusher, Tank, TargetZone, Valve,
+    Door, Gate, Lamp, LevelTransmitter, Mixer, ObstacleSensor, PhotoSensor, Press, Pump, Pusher, Switch, Tank,
+    TargetZone, TrafficLight, Valve,
 )
 from .engine import COMPLETED, FAILED
 from .level import GRID_H, GRID_W
@@ -104,6 +105,7 @@ class Fonts:
         self.banner = sys("segoeui,arial", 30, bold=True)
         self.code = sys("consolas,couriernew", 13)
         self.code_b = sys("consolas,couriernew", 14, bold=True)
+        self.code_s = sys("consolas,couriernew", 11)
         self.lcd = sys("consolas,couriernew", 22, bold=True)
         self.tiny = sys("segoeui,arial", 11, bold=True)
 
@@ -199,6 +201,15 @@ class Renderer:
             pos, anchor = (px_, py_), "center"
         elif isinstance(c, Gate):
             pos, anchor = (px(x + w / 2), px(y) + 10), "midtop"
+        elif getattr(c, "_label_side", None) == "right":
+            pos, anchor = (px(x + w) + 6, px(y + 0.55)), "midleft"
+        elif isinstance(c, Door):
+            pos, anchor = (px(x + w) + 14, px(y + 0.5)), "midleft"
+        elif isinstance(c, ObstacleSensor):
+            pos, anchor = (px(x + w) + 14, px(y + 0.5)), "midleft"
+        elif isinstance(c, Mixer):
+            cx, cy = c.tank.center()
+            pos, anchor = (px(cx), px(cy) + 22), "midtop"
         else:
             pos, anchor = (px(x + w / 2), px(y + h) + 3), "midtop"
         img = self.f.code.render(c.name, True, CODE)
@@ -546,7 +557,7 @@ class Renderer:
                                    (int(cx + (ex - cx) * q), int(cy + (ey - cy) * q)), 3)
 
     def draw_pipe(self, p):
-        self._pipe(p, p._running)
+        self._pipe(p, p._turning())
 
     def draw_valve_pipe(self, v):
         self._pipe(v, v._open, inward=False)
@@ -565,6 +576,8 @@ class Renderer:
         pygame.draw.circle(self.screen, (90, 240, 120) if p._running else (40, 60, 45), led, 4)
         if p._running:
             self.glow(led, 12, (90, 240, 120), 120)
+        if p._broken and p._running:
+            self._fault_badge((cx - 14, cy - 14))
 
     def draw_valve(self, v):
         cx, cy = px(v.x + 0.5), px(v.y + 0.5)
@@ -835,8 +848,9 @@ def _plc_box(self, sim):
         if addr:
             self.text(addr, self.f.tiny, MUTED, (x + 18, yy + 3))
         nx = x + 18 + (44 if addr else 0)
-        self.text(name, self.f.code, TEXT, (nx, yy + 1))
-        self.text(vtxt, self.f.code, vcol, (x + w, yy + 1), "topright")
+        vr = self.text(vtxt, self.f.code, vcol, (x + w, yy + 1), "topright")
+        font = self.f.code if self.f.code.size(name)[0] <= vr.left - nx - 6 else self.f.code_s
+        self.text(name, font, TEXT, (nx, yy + 1 if font is self.f.code else yy + 3))
 
     for title, direction in (("INGÅNGAR – läses: io.namn", "in"), ("UTGÅNGAR – skrivs: io.namn = …", "out")):
         sigs = [sg for sg in plc.signals if sg.direction == direction]
@@ -900,6 +914,101 @@ Renderer._sequence = _sequence
 Renderer._plc_box = _plc_box
 
 
+def _fault_badge(self, center):
+    pygame.draw.circle(self.screen, BAD, center, 8)
+    self.text("!", self.f.bold, (255, 255, 255), center, "center")
+
+
+def draw_switch(self, sw):
+    cx, cy = px(sw.x + 0.5), px(sw.y + 0.55)
+    pygame.draw.circle(self.screen, (34, 37, 42), (cx, cy), 15)
+    pygame.draw.circle(self.screen, (120, 126, 136), (cx, cy), 15, 2)
+    ang = math.radians(-45 if sw._on else -135)
+    end = (cx + 12 * math.cos(ang), cy + 12 * math.sin(ang))
+    pygame.draw.line(self.screen, (220, 224, 230), (cx, cy), end, 6)
+    pygame.draw.circle(self.screen, (220, 224, 230), (cx, cy), 5)
+    self.text("0", self.f.tiny, MUTED, (cx - 17, cy - 17), "center")
+    self.text("1", self.f.tiny, GOOD if sw._on else MUTED, (cx + 17, cy - 17), "center")
+    self._human_label(sw)
+
+
+def draw_traffic_light(self, tl):
+    r = pygame.Rect(px(tl.x) + 3, px(tl.y) + 2, TILE - 6, px(tl.height) - 4)
+    pygame.draw.rect(self.overlay, (0, 0, 0, 90), r.move(3, 4), border_radius=8)
+    pygame.draw.rect(self.screen, (24, 26, 30), r, border_radius=8)
+    pygame.draw.rect(self.screen, (90, 96, 106), r, 2, border_radius=8)
+    if tl.label:
+        self.text(tl.label.upper(), self.f.tiny, MUTED, (r.centerx, r.top - 2), "midbottom")
+
+
+def draw_door(self, d):
+    s = self.screen
+    y = px(d.y)
+    x1, x2 = px(d.x), px(d.x + d.w)
+    # väggar på båda sidor om öppningen
+    pygame.draw.rect(s, (96, 102, 112), (x1 - TILE, y + 8, TILE, TILE - 16))
+    pygame.draw.rect(s, (96, 102, 112), (x2, y + 8, TILE, TILE - 16))
+    pygame.draw.rect(s, (40, 43, 48), (x1, y + 10, x2 - x1, TILE - 20))
+    # portbladet: blir kortare ju mer öppen porten är
+    length = int((x2 - x1) * (1 - d._pos))
+    if length > 2:
+        panel = pygame.Rect(x1, y + 10, length, TILE - 20)
+        pygame.draw.rect(s, (196, 160, 70), panel)
+        for k in range(panel.left + 10, panel.right, 10):
+            pygame.draw.line(s, (140, 112, 44), (k, panel.top + 2), (k, panel.bottom - 3), 2)
+        pygame.draw.rect(s, (120, 96, 36), panel, 2)
+    # rörelsepil
+    if d._moving():
+        sign = 1 if d._down else -1
+        mx = x1 + max(length, 14) + 6 * sign
+        cy = y + TILE // 2
+        pts = [(mx, cy - 7), (mx, cy + 7), (mx + 10 * sign, cy)]
+        pygame.draw.polygon(s, STAR, pts)
+    # ändlägesgivare
+    for label, on, xx in (("STÄNGD", d._is_closed(), x1 - TILE // 2), ("ÖPPEN", d._is_open(), x2 + TILE // 2)):
+        pygame.draw.circle(s, GOOD if on else (60, 66, 74), (xx, y + TILE // 2), 6)
+        self.text(label, self.f.tiny, GOOD if on else MUTED, (xx, y + 6), "midbottom")
+    if d._broken and (d._up or d._down):
+        self._fault_badge((x1 + 12, y + 6))
+    if d._crushed:
+        self.text("KLÄMD!", self.f.bold, BAD, ((x1 + x2) // 2, y + TILE // 2), "center")
+
+
+def draw_obstacle(self, o):
+    s = self.screen
+    y = px(o.y) + TILE // 2
+    x1, x2 = px(o.x), px(o.x + o.door.w)
+    for xx in (x1 - 6, x2 + 6):
+        pygame.draw.rect(s, (60, 64, 72), (xx - 4, y - 8, 8, 16), border_radius=2)
+    mid = (x1 + x2) // 2
+    if o._blocked:
+        pygame.draw.line(s, (255, 90, 70), (x1, y), (mid - 18, y), 2)
+        pygame.draw.circle(self.overlay, (0, 0, 0, 90), (mid + 3, y + 4), 15)
+        pygame.draw.circle(s, (230, 120, 60), (mid, y), 14)
+        pygame.draw.circle(s, (250, 210, 170), (mid, y), 7)
+    else:
+        for k in range(x1, x2, 12):
+            pygame.draw.line(s, (255, 90, 70), (k, y), (min(k + 6, x2), y), 2)
+
+
+def draw_mixer(self, m):
+    cx, cy = (px(v) for v in m.tank.center())
+    pygame.draw.circle(self.screen, (60, 66, 76), (cx, cy), 9)
+    for i in range(2):
+        a = math.radians(m._angle + i * 90)
+        dx, dy = 22 * math.cos(a), 22 * math.sin(a)
+        pygame.draw.line(self.screen, (220, 226, 234), (cx - dx, cy - dy), (cx + dx, cy + dy), 5)
+    pygame.draw.circle(self.screen, (90, 240, 120) if m._running else (40, 60, 45), (cx, cy), 5)
+
+
+Renderer._fault_badge = _fault_badge
+Renderer.draw_switch = draw_switch
+Renderer.draw_traffic_light = draw_traffic_light
+Renderer.draw_door = draw_door
+Renderer.draw_obstacle = draw_obstacle
+Renderer.draw_mixer = draw_mixer
+
+
 DRAW_ORDER = [
     (TargetZone, Renderer.draw_zone),
     (Fence, Renderer.draw_fence),
@@ -920,6 +1029,11 @@ DRAW_ORDER = [
     (LevelTransmitter, Renderer.draw_transmitter),
     (Press, Renderer.draw_press),
     (Display, Renderer.draw_display),
+    (TrafficLight, Renderer.draw_traffic_light),
+    (Door, Renderer.draw_door),
+    (ObstacleSensor, Renderer.draw_obstacle),
+    (Mixer, Renderer.draw_mixer),
+    (Switch, Renderer.draw_switch),
     (Lamp, Renderer.draw_lamp),
     (Button, Renderer.draw_button),
     (Box, Renderer.draw_box),

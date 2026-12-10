@@ -116,7 +116,8 @@ class TestSequence(Component):
         return any(s.optional for s in self._steps)
 
     def passed(self):
-        return self._failed is None and all(s.status == OK for s in self._steps if not s.optional)
+        return (self._failed is None and self._now() >= self._end - EPS
+                and all(s.status == OK for s in self._steps if not s.optional))
 
     def extras_ok(self):
         return self._extras_ok and all(s.status == OK for s in self._steps if s.optional)

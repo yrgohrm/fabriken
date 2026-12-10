@@ -56,14 +56,18 @@ def auto_signals(level):
     for c in level.components:
         if not c.name or not c.listed:
             continue
-        if isinstance(c, Button):
+        if hasattr(type(c), "_plc_signals"):  # komponenter med flera signaler (t.ex. en port)
+            for name, direction, number, fn in c._plc_signals():
+                signals.append(Signal(name, direction, number, read=fn if direction == "in" else None,
+                                      write=fn if direction == "out" else None))
+        elif isinstance(c, Button):
             signals.append(Signal(c.name, "in", read=lambda c=c: c._pressed))
         elif isinstance(c, PhotoSensor):
             signals.append(Signal(c.name, "in", read=lambda c=c: c._sees_box()))
         elif isinstance(c, Gate):
             signals.append(Signal(c.name, "in", read=lambda c=c: c._closed))
         elif isinstance(c, LevelTransmitter):
-            signals.append(Signal(c.name, "in", True, read=lambda c=c: round(4 + 16 * c.tank.fraction(), 2)))
+            signals.append(Signal(c.name, "in", True, read=lambda c=c: c._ma()))
         elif isinstance(c, Lamp):
             signals.append(Signal(c.name, "out", write=lambda v, c=c: c.on() if v else c.off()))
         elif isinstance(c, (Conveyor, Pump)):

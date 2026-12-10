@@ -10,7 +10,7 @@ import os
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 from .levelmap import show_map  # noqa: E402
 from .runner import run_plc, start_level, wait  # noqa: E402

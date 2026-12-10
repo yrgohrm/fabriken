@@ -340,6 +340,7 @@ class PhotoSensor(Component):
         self._s = at + 0.5
         self._active = False
         self._arrivals = 0
+        self._stuck = None
         self.x, self.y = (int(v) for v in conveyor.pos(self._s))
 
     def _box_in_front(self):
@@ -350,6 +351,8 @@ class PhotoSensor(Component):
         return None
 
     def _sees_box(self):
+        if self._stuck is not None:  # felinjektion: givaren har fastnat
+            return self._stuck
         return self._box_in_front() is not None
 
     def update(self, dt):
@@ -470,6 +473,8 @@ class Pump(Component):
         self._flow = flow
         self._running = False
         self._angle = 0.0
+        self._broken = False  # felinjektion: motorn går inte fast den fått startsignal
+        self._pumped = 0.0  # liter som pumpats totalt
 
     def start(self):
         """Starta pumpen."""
@@ -499,9 +504,15 @@ class Pump(Component):
     def flow(self, value):
         self._read_only("flow", "Pumpens flöde går inte att ändra.")
 
+    def _turning(self):
+        """True om pumpen verkligen går (startad och inte trasig)."""
+        return self._running and not self._broken
+
     def update(self, dt):
-        if self._running:
-            self.tank._add(self._flow / 60.0 * dt)
+        if self._turning():
+            liters = self._flow / 60.0 * dt
+            self.tank._add(liters)
+            self._pumped += liters
             self._angle = (self._angle + 540 * dt) % 360
 
 
@@ -514,12 +525,18 @@ class LevelTransmitter(Component):
     def __init__(self, name, tank):
         super().__init__(name, tank.x + tank.size / 2 - 0.5, tank.y)
         self.tank = tank
+        self._fault_ma = None  # felinjektion: t.ex. 0.0 = kabelbrott
+
+    def _ma(self):
+        if self._fault_ma is not None:
+            return self._fault_ma
+        return round(4 + 16 * self.tank.fraction(), 2)
 
     @property
     def ma(self):
         """Givarens signal i milliampere: 4 mA = tom tank, 20 mA = full tank."""
         self._alive()
-        return round(4 + 16 * self.tank.fraction(), 2)
+        return self._ma()
 
     @ma.setter
     def ma(self, value):
@@ -937,3 +954,201 @@ class Valve(Component):
     def update(self, dt):
         if self._open:
             self.tank._add(-self._flow / 60.0 * dt)
+
+
+# =====================================================================  Vridomkopplare
+
+class Switch(Component):
+    """En omkopplare med två lägen (av/på). Klicka i fönstret för att vrida den."""
+
+    kind = "Omkopplare"
+    _commands = ("is_on",)
+
+    def __init__(self, name, x, y, label=None, on=False):
+        super().__init__(name, x, y, label)
+        self._on = bool(on)
+
+    @property
+    def is_on(self):
+        """True om omkopplaren står på."""
+        self._alive()
+        return self._on
+
+    @is_on.setter
+    def is_on(self, value):
+        self._read_only("is_on", "Omkopplaren vrids med musen i fabriksfönstret.")
+
+    def _set_on(self, on):
+        self._on = bool(on)
+
+    def _plc_signals(self):
+        return [(self.name, "in", False, lambda: self._on)]
+
+
+# =====================================================================  Trafikljus (hus)
+
+class TrafficLight(Component):
+    """(Dekor) Ett trafikljushus. Lamporna läggs till som vanliga Lamp på rutorna i huset."""
+
+    kind = "Trafikljus"
+    listed = False
+
+    def __init__(self, x, y, height=3, label=None):
+        super().__init__(None, x, y, label)
+        self.height = height
+
+    def mount(self, *lamps):
+        """(Nivåfiler) Lamporna i huset får sina namn till höger i stället för under."""
+        for lamp in lamps:
+            lamp._label_side = "right"
+        return self
+
+    def tiles(self):
+        return (self.x, self.y, 1, self.height)
+
+
+# =====================================================================  Port
+
+class Door(Component):
+    """En port med motor (upp/ner) och två ändlägesgivare.
+
+    Signaler i scanläget: ``<namn>_motor_up``, ``<namn>_motor_down`` (utgångar) och
+    ``<namn>_is_open``, ``<namn>_is_closed`` (ingångar)."""
+
+    kind = "Port"
+    _commands = ()
+
+    def __init__(self, name, x, y, w=4, open_time=4.0, position=0.0, label=None):
+        super().__init__(name, x, y, label)
+        self.w = w
+        self.open_time = open_time
+        self._pos = float(position)  # 0 = stängd, 1 = öppen
+        self._up = False
+        self._down = False
+        self._broken = False
+        self._both = False  # motorn har fått köra åt båda hållen samtidigt
+        self._strain = 0.0  # hur länge motorn kört mot ett ändläge (s)
+        self._max_strain = 0.0
+        self._crushed = False  # porten stängde på ett hinder
+        self._obstacle = None
+
+    def _is_open(self):
+        return self._pos >= 0.999
+
+    def _is_closed(self):
+        return self._pos <= 0.001
+
+    def _moving(self):
+        return (self._up != self._down) and not self._broken
+
+    def update(self, dt):
+        if self._up and self._down:
+            self._both = True
+        if not self._moving():
+            self._strain = 0.0
+            return
+        step = dt / self.open_time
+        if self._up:
+            if self._is_open():
+                self._strain += dt
+            self._pos = min(1.0, self._pos + step)
+        else:
+            if self._is_closed():
+                self._strain += dt
+            new = max(0.0, self._pos - step)
+            if self._obstacle is not None and self._obstacle._blocked and new < 0.3:
+                self._crushed = True
+                new = max(new, 0.3)
+            self._pos = new
+        self._max_strain = max(self._max_strain, self._strain)
+
+    def tiles(self):
+        return (self.x, self.y, self.w, 1)
+
+    def _set_up(self, v):
+        self._up = bool(v)
+
+    def _set_down(self, v):
+        self._down = bool(v)
+
+    def _plc_signals(self):
+        n = self.name
+        return [
+            (f"{n}_is_open", "in", False, self._is_open),
+            (f"{n}_is_closed", "in", False, self._is_closed),
+            (f"{n}_motor_up", "out", False, self._set_up),
+            (f"{n}_motor_down", "out", False, self._set_down),
+        ]
+
+
+class ObstacleSensor(Component):
+    """En ljusridå i portöppningen. True när något står i vägen. Klicka i fönstret för att ställa dit ett hinder."""
+
+    kind = "Hindergivare"
+    _commands = ("is_blocked",)
+
+    def __init__(self, name, door, label=None):
+        super().__init__(name, door.x, door.y + 1, label)
+        self.door = door
+        door._obstacle = self
+        self._blocked = False
+
+    @property
+    def is_blocked(self):
+        self._alive()
+        return self._blocked
+
+    @is_blocked.setter
+    def is_blocked(self, value):
+        self._read_only("is_blocked", "Hindret ställs dit med musen i fabriksfönstret.")
+
+    def _set_blocked(self, blocked):
+        self._blocked = bool(blocked)
+
+    def tiles(self):
+        return (self.x, self.y, self.door.w, 1)
+
+    def _plc_signals(self):
+        return [(self.name, "in", False, lambda: self._blocked)]
+
+
+# =====================================================================  Omrörare
+
+class Mixer(Component):
+    """En omrörare i en tank."""
+
+    kind = "Omrörare"
+    _commands = ("start()", "stop()", "is_running")
+
+    def __init__(self, name, tank):
+        cx, cy = tank.center()
+        super().__init__(name, cx - 0.5, cy - 0.5)
+        self.tank = tank
+        self._running = False
+        self._run_time = 0.0
+        self._angle = 0.0
+
+    def start(self):
+        self._alive()
+        self._running = True
+
+    def stop(self):
+        self._alive()
+        self._running = False
+
+    @property
+    def is_running(self):
+        self._alive()
+        return self._running
+
+    @is_running.setter
+    def is_running(self, value):
+        self._read_only("is_running", f"Använd {self.name}.start() eller {self.name}.stop().")
+
+    def update(self, dt):
+        if self._running:
+            self._run_time += dt
+            self._angle = (self._angle + 300 * dt) % 360
+
+    def _plc_signals(self):
+        return [(self.name, "out", False, lambda v: self.start() if v else self.stop())]

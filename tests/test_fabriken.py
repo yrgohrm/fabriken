@@ -155,6 +155,66 @@ def scan(io, mem):
     io.pump = io.tank_level < 300
 run_plc("5-4", scan)
 """),
+    "6-1 utan rött+gult": ("6-1", 0, """from fabriken import run_plc
+T = [5, 2, 5]
+L = [(False, False, True), (False, True, False), (True, False, False)]
+def scan(io, mem):
+    if not mem.started:
+        mem.started = True
+        mem.t0 = io.time
+    if io.time - mem.t0 >= T[mem.step]:
+        mem.step = (mem.step + 1) % 3
+        mem.t0 = io.time
+    io.car_red, io.car_yellow, io.car_green = L[mem.step]
+run_plc("6-1", scan)
+"""),
+    "6-2 utan ändlägen": ("6-2", 0, """from fabriken import run_plc
+def scan(io, mem):
+    if io.open_button:
+        mem.step = 1
+    if io.close_button:
+        mem.step = 2
+    io.door_motor_up = mem.step == 1
+    io.door_motor_down = mem.step == 2
+run_plc("6-2", scan)
+"""),
+    "6-2 utan hinder": ("6-2", 1, """from fabriken import run_plc
+def scan(io, mem):
+    if mem.step == 0:
+        if io.open_button and not io.door_is_open:
+            mem.step = 1
+        elif io.close_button and not io.door_is_closed:
+            mem.step = 2
+    elif mem.step == 1 and io.door_is_open:
+        mem.step = 0
+    elif mem.step == 2 and io.door_is_closed:
+        mem.step = 0
+    io.door_motor_up = mem.step == 1
+    io.door_motor_down = mem.step == 2
+    io.warning_lamp = mem.step != 0
+run_plc("6-2", scan)
+"""),
+    "6-3 startar om vid varje tryck": ("6-3", 1, """from fabriken import run_plc
+def scan(io, mem):
+    if io.start_button:
+        mem.step = 1
+    if mem.step == 1 and io.tank_level >= 300:
+        mem.step = 2
+    elif mem.step == 2 and io.tank_level >= 600:
+        mem.step = 3
+        mem.t0 = io.time
+    elif mem.step == 3 and io.time - mem.t0 >= 5:
+        mem.step = 4
+    elif mem.step == 4 and io.tank_level < 1:
+        mem.step = 0
+        mem.done = True
+    io.pump_a = mem.step == 1
+    io.pump_b = mem.step == 2
+    io.mixer = mem.step == 3
+    io.drain = mem.step == 4
+    io.done_lamp = mem.done and mem.step == 0
+run_plc("6-3", scan)
+"""),
     "5-4 utan larm": ("5-4", 2, """from fabriken import run_plc
 def scan(io, mem):
     if io.tank_level < 300:
@@ -164,6 +224,13 @@ def scan(io, mem):
 run_plc("5-4", scan)
 """),
 }
+
+
+def test_starter_files_for_debugging_levels_fail(tmp_path):
+    """Startfilerna till 7-1 (saknar felhantering) och 7-2 (innehåller tre fel) ska inte klara nivån."""
+    for name in ("7-1_pumpfel_och_kabelbrott.py", "7-2_tre_tankar.py"):
+        level = load_level(name.split("_")[0])
+        assert compute_stars(level, run_quick_test(level, ROOT / "uppgifter" / name)) == 0
 
 
 @pytest.mark.parametrize("name", list(STUDENT_MISTAKES))
@@ -487,3 +554,74 @@ def test_sequence_checks():
     sim2 = Simulation(level2, quiet=True)
     sim2.advance(2)
     assert sim2.state == FAILED and "Vid 1,0 s: omöjligt" in sim2.message
+
+
+# ------------------------------------------------------------------ paket 4: nya komponenter och fel
+
+def test_door_moves_stops_at_limits_and_detects_misuse():
+    from fabriken.components import Door, ObstacleSensor
+
+    door = Door("door", 0, 0, open_time=2.0)
+    obstacle = ObstacleSensor("obstacle", door)
+    sim = make_sim(door, obstacle)
+    door._set_up(True)
+    sim.advance(2.1)
+    assert door._is_open() and door._max_strain > 0
+    door._set_up(False)
+    door._set_down(True)
+    obstacle._set_blocked(True)
+    sim.advance(2.0)
+    assert door._crushed and door._pos >= 0.3
+    door._set_up(True)
+    sim.advance(0.1)
+    assert door._both
+
+
+def test_door_signals_in_plc():
+    from fabriken.components import Door
+
+    level = Level("T-8", "Test", mode="plc")
+    level.add(Door("door", 0, 0))
+
+    def scan(io, mem):
+        io.door_motor_up = not io.door_is_open
+
+    sim = make_plc(level, scan)
+    names = [(s.name, s.address) for s in sim.plc.signals]
+    assert names == [("door_is_open", "I0.0"), ("door_is_closed", "I0.1"),
+                     ("door_motor_up", "Q0.0"), ("door_motor_down", "Q0.1")]
+    sim.advance(4.5)
+    assert sim.plc.io.door_is_open and not sim.plc.io.door_motor_up
+    sim.close()
+
+
+def test_faults_broken_pump_stuck_sensor_and_cable_break():
+    from fabriken.components import LevelTransmitter
+
+    tank = Tank("t", 0, 0, capacity=100, level=50)
+    pump = Pump("p", 0, 0, tank, flow=600)
+    lt = LevelTransmitter("lt", tank)
+    conv = Conveyor("c", 0, 0, length=5)
+    sensor = PhotoSensor("s", conv, at=3)
+    sim = make_sim(tank, pump, lt, conv, sensor)
+    pump._broken = True
+    pump._running = True
+    sim.advance(1)
+    assert tank._level == 50 and not pump._turning()
+    sensor._stuck = True
+    assert sensor._sees_box()
+    lt._fault_ma = 0.0
+    assert lt.ma == 0.0
+
+
+def test_switch_and_mixer():
+    from fabriken.components import Mixer, Switch
+
+    sw = Switch("sw", 0, 0)
+    tank = Tank("t", 0, 0)
+    mixer = Mixer("m", tank)
+    sim = make_sim(sw, tank, mixer)
+    sw._set_on(True)
+    mixer.start()
+    sim.advance(1.0)
+    assert sw.is_on and abs(mixer._run_time - 1.0) < 0.02

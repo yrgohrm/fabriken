@@ -10,7 +10,7 @@ from .errors import safe_print
 from .level import available_levels, load_level
 
 COLS_W = 200
-CARD_H = 66
+CARD_H = 52
 
 
 def _collect():
@@ -49,13 +49,18 @@ def show_map():
     screen = pygame.display.set_mode(WINDOW_SIZE)
     f = Fonts()
     clock = pygame.time.Clock()
-    gap = 18
-    x_start = (WINDOW_SIZE[0] - (len(order) * COLS_W + (len(order) - 1) * gap)) // 2
+    # En rad per kurspass, nivåerna bredvid varandra
+    top, label_w, gap = 96, 92, 10
+    row_h = min(CARD_H + 8, (WINDOW_SIZE[1] - top - 48) // max(1, len(order)))
+    card_h = row_h - 8
+    card_w = min(COLS_W, (WINDOW_SIZE[0] - 60 - label_w - 4 * gap) // 5)
     cards = []
-    for ci, sess in enumerate(order):
-        x = x_start + ci * (COLS_W + gap)
-        for ri, (lv, path) in enumerate(sessions[sess]):
-            rect = pygame.Rect(x, 130 + ri * (CARD_H + 12), COLS_W, CARD_H)
+    rows = []
+    for ri, sess in enumerate(order):
+        y = top + ri * row_h
+        rows.append((sess, y))
+        for ci, (lv, path) in enumerate(sessions[sess]):
+            rect = pygame.Rect(30 + label_w + ci * (card_w + gap), y, card_w, card_h)
             cards.append((rect, lv, path))
     shot = os.environ.get("FABRIKEN_SCREENSHOT")
     frames = 0
@@ -74,10 +79,9 @@ def show_map():
         text(screen, "Nivåkarta", f.title, TEXT, (30, 40))
         text(screen, f"{total} av {max_total}", f.title, STAR, (WINDOW_SIZE[0] - 30, 40), "topright")
         text(screen, "stjärnor", f.small, MUTED, (WINDOW_SIZE[0] - 30, 70), "topright")
-        for ci, sess in enumerate(order):
-            x = x_start + ci * (COLS_W + gap)
+        for sess, y in rows:
             title = f"PASS {sess}" if sess is not None else "ÖVRIGT"
-            text(screen, title, f.bold, ACCENT, (x, 100))
+            text(screen, title, f.bold, ACCENT, (30, y + card_h // 2), "midleft")
         hovered = None
         for rect, lv, path in cards:
             entry = data.get(lv.id, {})
@@ -89,18 +93,18 @@ def show_map():
             pygame.draw.rect(screen, bg, rect, border_radius=8)
             edge = STAR if lv.id == next_id else (GOOD if stars else (60, 65, 74))
             pygame.draw.rect(screen, edge, rect, 2, border_radius=8)
-            text(screen, lv.id, f.bold, ACCENT, (rect.x + 12, rect.y + 9))
-            title = wrap(lv.title, f.text, COLS_W - 24)[0]
-            text(screen, title, f.text, TEXT, (rect.x + 12, rect.y + 32))
+            text(screen, lv.id, f.bold, ACCENT, (rect.x + 10, rect.y + 5))
+            title = wrap(lv.title, f.small, card_w - 20)[0]
+            text(screen, title, f.small, TEXT, (rect.x + 10, rect.bottom - 6), "bottomleft")
             if lv.session is not None:
-                draw_stars(screen, rect.right - 72, rect.y + 9, stars, r=10, gap=2)
+                draw_stars(screen, rect.right - 62, rect.y + 5, stars, r=8, gap=2)
             if lv.id == next_id:
-                tag = pygame.Rect(0, 0, 56, 18)
-                tag.bottomright = (rect.right - 8, rect.bottom - 8)
+                tag = pygame.Rect(0, 0, 50, 16)
+                tag.topright = (rect.right - 70, rect.y + 6)
                 pygame.draw.rect(screen, STAR, tag, border_radius=9)
                 text(screen, "NÄSTA", f.tiny, (40, 30, 5), tag.center, "center")
             elif entry.get("attempts") and not stars:
-                text(screen, "påbörjad", f.tiny, BAD, (rect.right - 10, rect.bottom - 8), "bottomright")
+                text(screen, "påbörjad", f.tiny, BAD, (rect.right - 70, rect.y + 7), "topright")
         footer = "Klicka på en nivå för att se vilken fil du ska öppna."
         if hovered:
             footer = f"Öppna  uppgifter/{hovered[1].name}  i Thonny och tryck F5."

@@ -23,7 +23,7 @@ level.conveyor.stop()
 | `tools/bygg_zip.py` | Bygger zip-filen till lärplattformen |
 | `installera.bat`, `LAS_MIG.txt` | Följer med i zip-filen |
 
-## Nivåer (version 0.3)
+## Nivåer (version 0.4)
 
 | Nivå | Namn | Pass | Begrepp | Testfall |
 |---|---|---|---|---|
@@ -44,6 +44,11 @@ level.conveyor.stop()
 | 5-2 | Räkna lådor med flank | 5 | Scanläge: positiv flank, räknare | 3 |
 | 5-3 | Fördröjd start | 5 | Scanläge: timer med `io.time` | 4 |
 | 5-4 | Pump med hysteres | 5 | Scanläge: två gränsvärden, utgång som minns | 4 |
+| 6-1 | Trafikljus | 6 | Sekvens med stegvariabel och timer | 2 |
+| 6-2 | Garageport | 6 | Tillståndsmaskin, ändlägesgivare, hinder | 6 |
+| 6-3 | Blandningsprocess | 6 | Sekvens i flera steg (GRAFCET-liknande) | 3 |
+| 7-1 | Pumpfel och kabelbrott | 7 | Felinjektion, larm, funktion för skalning | 5 |
+| 7-2 | Tre tankar med funktioner | 7 | Funktioner med return, listor, felsökning (startfilen har tre fel) | 3 |
 | S-1 | Sandlådan | – | Fri lek, alla komponenter (skriptläge) | – |
 | S-2 | PLC-sandlådan | – | Fri lek i scanläget | – |
 
@@ -101,7 +106,13 @@ run_plc("5-1", scan)
 | `Pusher` | `push()` (väntar tills kolven är tillbaka), `is_out` |
 | `Bin` | `count` |
 | `Carton` | `count`, `wait_for_box()`, `replace()` |
-| `Box`, `BoxFeeder`, `TargetZone`, `Cabinet`, `Fence` | Används bara i nivåfiler |
+| `Switch` | `is_on` (vrids med musen) |
+| `Door` | Scanläge: `<namn>_motor_up`, `<namn>_motor_down`, `<namn>_is_open`, `<namn>_is_closed` |
+| `ObstacleSensor` | `is_blocked` (hinder ställs dit med musen) |
+| `Mixer` | `start()`, `stop()`, `is_running` |
+| `Box`, `BoxFeeder`, `TargetZone`, `Cabinet`, `Fence`, `TrafficLight` | Används bara i nivåfiler |
+
+**Felinjektion** (i ett testfalls `setup` eller med `seq.do(...)` under testet): `pump._broken = True` (pumpen går inte fast den fått startsignal), `photo_sensor._stuck = True/False` (givaren har fastnat), `level_transmitter._fault_ma = 0.0` (kabelbrott), `door._broken = True`. Se `7-1_pumpfel_och_kabelbrott.py`.
 
 ## Egna nivåer
 
