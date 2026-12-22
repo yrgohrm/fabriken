@@ -24,26 +24,52 @@ level.conveyor.stop()
 | `mallar/`, `EGNA_NIVAER.md` | Mallar och guide för lärarens egna nivåer |
 | `installera.bat`, `LAS_MIG.txt` | Följer med i zip-filen |
 
-## Nivåer (version 0.7)
+## Nivåer (version 0.8)
 
 | Nivå | Namn | Pass | Begrepp | Testfall |
 |---|---|---|---|---|
 | 0-1 | Tänd lampan | 1 | Instruktioner i ordning | 1 |
 | 0-2 | Flytta lådan | 1 | Instruktioner i ordning, vänta | 1 |
 | 0-3 | Blinka varningslampan | 1 | Upprepning (förbereder loopar) | 1 |
+| 0-4 | Startsekvens | 1 | Instruktioner i rätt ordning | 1 |
+| 0-5 | Stopp vid stationen | 1 | Längre följd av instruktioner | 1 |
+| 0-6 | Fyll på tid | 1 | Vänta en uträknad tid | 1 |
+| 0-7 | Öppna porten | 1 | Längre följd av instruktioner | 1 |
+| 0-8 | Hissen upp och ner | 1 | Längre följd, räkna ut väntetider | 1 |
 | 2-1 | Tankens nivå i procent | 2 | Variabler, beräkningar | 5 |
 | 2-2 | Skala givarsignalen | 2 | Skalning 4–20 mA | 5 |
 | 2-3 | Fyll tanken | 2 | Beräkningar med enheter | 4 |
+| 2-4 | Celsius till Fahrenheit | 2 | Variabler, en formel | 5 |
+| 2-5 | Två tankar | 2 | Summa, medelvärde, parenteser | 5 |
+| 2-6 | Töm till rätt nivå | 2 | Beräkningar med enheter (2-3 åt andra hållet) | 4 |
+| 2-7 | Rätt sträcka | 2 | Tid = sträcka / hastighet, mm och m | 4 |
+| 2-8 | Blanda efter recept | 2 | Andelar, flera beräkningar i följd | 5 |
 | 3-1 | Grindvakten | 3 | if/else | 2 |
 | 3-2 | Tvåhandsmanöver | 3 | `and` (seriekopplade kontakter) | 6 |
 | 3-3 | Nivålarm | 3 | if/elif/else, gränsvärden | 5 |
 | 3-4 | Fyll vid behov | 3 | if + beräkningar | 4 |
+| 3-5 | Får bandet starta? | 3 | `or` och `not` (parallellkopplade kontakter) | 4 |
+| 3-6 | Vilken färg? | 3 | if/elif/else, jämföra text | 3 |
+| 3-7 | Hand eller auto | 3 | `and` och `or` tillsammans | 6 |
+| 3-8 | Smart port | 3 | if/elif/else med flera rader i varje gren | 4 |
 | 4-1 | Räkna lådor | 4 | for-loop, räknare | 3 |
 | 4-2 | Packa kartonger | 4 | Loop i loop | 2 |
 | 4-3 | Sortera lådor | 4 | Loop med if inuti | 5 |
+| 4-4 | Blinka tio gånger | 4 | Första for-loopen | 1 |
+| 4-5 | Fyll tills det räcker | 4 | while-loop som väntar på ett villkor | 4 |
+| 4-6 | Pressa en serie | 4 | for-loop med variabelt antal, while | 4 |
 | 5-1 | Pump med hysteres | 5 | Egen funktion med parametrar och `return`, två gränsvärden | 4 |
+| 5-2 | Blinka med en funktion | 5 | Första egna funktionen, parametrar | 1 |
+| 5-3 | Tre ugnar | 5 | Funktion med `return` | 3 |
+| 5-4 | Skala alla givare | 5 | Funktion med flera parametrar | 4 |
+| 5-5 | Fyll tre tankar | 5 | Funktion som styr komponenter | 3 |
+| 5-6 | Två pressar | 5 | Funktion som returnerar True/False | 5 |
 | 6-1 | Tre tankar | 6 | Felsökning (startfilen har tre fel), listor, funktioner | 3 |
 | 6-2 | Pumpfel och kabelbrott | 6 | Upptäcka fel, larm, tidmätning | 5 |
+| 6-3 | Medel och max | 6 | Lista, summa, medel, max | 4 |
+| 6-4 | Färglistan | 6 | Tom lista, `append()`, räkna | 4 |
+| 6-5 | Orimliga mätvärden | 6 | Plocka ut värden ur en lista | 5 |
+| 6-6 | Hitta tre fel | 6 | Felsökning (syntaxfel, körfel, logikfel), index | 4 |
 | 7-1 | Trafikljus | 7 | Sekvens med stegvariabel och tid | 2 |
 | 7-2 | Blandningsprocess | 7 | Sekvens i flera steg, kunna avbrytas | 4 |
 | 7-3 | Garageport | 7 | Tillståndsmaskin, ändlägesgivare, hinder | 6 |
@@ -55,6 +81,17 @@ level.conveyor.stop()
 | P-3 | Fördröjd start | – | Frivillig PLC-extra, scanläge: timer med `io.time` | 4 |
 | S-1 | Sandlådan | – | Fri lek, alla komponenter (skriptläge) | – |
 | S-2 | PLC-sandlådan | – | Fri lek i scanläget | – |
+
+Pass 1–3 har 8 nivåer var och pass 4–6 har 6 var. Numren säger inte alltid hur svår en nivå är. Nivåkartan visar nivåerna i den ordning de bör göras:
+
+| Pass | Föreslagen ordning |
+|---|---|
+| 1 | 0-1 → 0-4 → 0-2 → 0-3 → 0-5 → 0-6 → 0-7 → 0-8 |
+| 2 | 2-4 → 2-1 → 2-5 → 2-2 → 2-3 → 2-6 → 2-7 → 2-8 |
+| 3 | 3-1 → 3-2 → 3-5 → 3-3 → 3-4 → 3-6 → 3-7 → 3-8 |
+| 4 | 4-4 → 4-1 → 4-5 → 4-6 → 4-2 → 4-3 |
+| 5 | 5-2 → 5-3 → 5-6 → 5-4 → 5-5 → 5-1 |
+| 6 | 6-3 → 6-4 → 6-6 → 6-5 → 6-1 → 6-2 |
 
 ## Snabbtest, stjärnor och tips
 
@@ -76,7 +113,7 @@ Framstegen sparas i `%APPDATA%\Fabriken\framsteg.json` och visas på nivåkartan
 
 ## Loopar som styr hela tiden (pass 5–8)
 
-Nivåerna från pass 5 pågår en viss tid och ska reagera på knappar och givare. Programmet är en vanlig `while`-loop:
+Nivåerna 5-1, 6-1, 6-2 och alla i pass 7–8 pågår en viss tid och ska reagera på knappar och givare. Programmet är en vanlig `while`-loop:
 
 ```python
 from fabriken import start_level, wait

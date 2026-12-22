@@ -51,13 +51,16 @@ class Level:
     """Beskriver en nivå: komponenter, mål och vad som räknas som misslyckande."""
 
     def __init__(self, id, title, description="", mode="script", hold_time=1.5, session=None,
-                 time_limit=60):
+                 time_limit=60, order=None):
         self.id = id
         self.title = title
         self.description = description
         self.mode = mode
         # Vilket kurspass nivån hör till (för nivåkartan). Gissas från id om det inte anges.
         self.session = session if session is not None else _session_from_id(id)
+        # Var i passet nivån visas på nivåkartan. Vanligtvis samma som numret efter strecket, men en lätt
+        # nivå med högt nummer kan flyttas fram: order=1.5 hamnar mellan nivå 1 och 2.
+        self.order = order if order is not None else _order_from_id(id)
         # Längsta tid (simulerade sekunder) ett testfall får ta i snabbtestet.
         self.time_limit = time_limit
         self.scenarios = []
@@ -134,6 +137,11 @@ def _session_from_id(level_id):
     if first.isdigit():
         return max(1, int(first))
     return None
+
+
+def _order_from_id(level_id):
+    last = level_id.split("-")[-1]
+    return int(last) if last.isdigit() else 0
 
 
 def compute_stars(level, results):

@@ -7,6 +7,7 @@ En nivå är en vanlig Python-fil. Det enklaste sättet att göra en egen är at
 
 - Filnamnet ska vara `<id>_<namn>.py`, t.ex. `3-5_nodstopp.py`, och id:t ska vara samma som i `Level(id="3-5", ...)`.
 - Id som börjar med en siffra hamnar i det passet på nivåkartan. Andra id (t.ex. `X-1`) hamnar under "Övrigt".
+- Nivåkartan sorterar efter numret. Med `Level(..., order=1.5)` hamnar nivån i stället mellan nummer 1 och 2 i passet.
 - Vanlig nivå (alla pass): utgå från [`mallar/X-1_min_skriptniva.py`](mallar/X-1_min_skriptniva.py).
 - Nivå som pågår en viss tid, med en operatör som trycker på knappar: se `fabriken/levels/7-3_garageport.py`.
 - PLC-nivå (frivilligt extramaterial): utgå från [`mallar/X-2_min_plcniva.py`](mallar/X-2_min_plcniva.py). Lämna rutorna x ≥ 12 tomma, för där ritas PLC:n.
