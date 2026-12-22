@@ -104,6 +104,6 @@ level.scenario("Stort uttag", heavy, stars=2)
 level.scenario("Pump 1 trasig", broken(p1, f1, f2), stars=2)
 level.scenario("Pump 2 trasig", broken(p2, f2, f1), stars=2)
 
-level.hint("Börja med en pump och hysteres (5-1). Lägg sedan till den andra pumpen under 250 liter.")
+level.hint("Börja med en pump och hysteres (5-6). Lägg sedan till den andra pumpen under 250 liter.")
 level.hint("Växling: spara vilken pump som är 'först' i en variabel, lead (1 eller 2), och byt den varje gång pumparna stoppas.")
-level.hint("Pumpfel: gör en funktion som övervakar en pump (som i 6-2) och anropa den för båda pumparna.")
+level.hint("Pumpfel: gör en funktion som övervakar en pump (som i 6-6) och anropa den för båda pumparna.")

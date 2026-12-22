@@ -64,7 +64,7 @@ def test_student_run_shows_window_after_quick_test():
 
 HEAD = "from fabriken import start_level, wait\n"
 STUDENT_MISTAKES = {
-    "3-3 gränsvärde med <=": ("3-3", 1, """level = start_level("3-3")
+    "3-4 gränsvärde med <=": ("3-4", 1, """level = start_level("3-4")
 if level.tank.level <= 200:
     level.low_lamp.on()
 elif level.tank.level >= 800:
@@ -78,26 +78,26 @@ if level.left_hand.is_pressed or level.right_hand.is_pressed:
 else:
     level.alarm_lamp.on()
 """),
-    "4-1 räknar 6": ("4-1", 0, """level = start_level("4-1")
+    "4-2 räknar 6": ("4-2", 0, """level = start_level("4-2")
 level.conveyor.start()
 for i in range(6):
     level.sensor.wait_for_box()
 level.conveyor.stop()
 """),
-    "4-1 utan display": ("4-1", 2, """level = start_level("4-1")
+    "4-2 utan display": ("4-2", 2, """level = start_level("4-2")
 level.conveyor.start()
 for i in range(5):
     level.sensor.wait_for_box()
 level.conveyor.stop()
 """),
-    "4-2 stoppar inte bandet": ("4-2", 0, """level = start_level("4-2")
+    "4-5 stoppar inte bandet": ("4-5", 0, """level = start_level("4-5")
 level.conveyor.start()
 for k in range(3):
     for i in range(6):
         level.carton.wait_for_box()
     level.carton.replace()
 """),
-    "4-3 stoppar bandet": ("4-3", 2, """level = start_level("4-3")
+    "4-6 stoppar bandet": ("4-6", 2, """level = start_level("4-6")
 level.conveyor.start()
 for i in range(8):
     level.camera.wait_for_box()
@@ -106,38 +106,38 @@ for i in range(8):
         level.pusher.push()
         level.conveyor.start()
 """),
-    "2-3 med time.sleep": ("2-3", 3, """import time
-level = start_level("2-3")
+    "2-5 med time.sleep": ("2-5", 3, """import time
+level = start_level("2-5")
 level.pump.start()
 time.sleep((800 - level.tank.level) / (level.pump.flow / 60))
 level.pump.stop()
 """),
-    "2-1 med hårdkodat svar": ("2-1", 0, """level = start_level("2-1")
+    "2-2 med hårdkodat svar": ("2-2", 0, """level = start_level("2-2")
 level.level_display.show(25)
 """),
-    "0-4 utan väntan": ("0-4", 0, """level = start_level("0-4")
+    "1-2 utan väntan": ("1-2", 0, """level = start_level("1-2")
 level.power_lamp.on()
 level.heat_lamp.on()
 level.ready_lamp.on()
 """),
-    "0-4 fel ordning": ("0-4", 0, """level = start_level("0-4")
+    "1-2 fel ordning": ("1-2", 0, """level = start_level("1-2")
 level.ready_lamp.on()
 wait(1)
 level.heat_lamp.on()
 wait(1)
 level.power_lamp.on()
 """),
-    "0-5 stannar inte på stationen": ("0-5", 0, """level = start_level("0-5")
+    "1-6 stannar inte på stationen": ("1-6", 0, """level = start_level("1-6")
 level.conveyor.start()
 wait(9)
 level.conveyor.stop()
 """),
-    "0-7 glömmer stoppa motorn": ("0-7", 0, """level = start_level("0-7")
+    "1-7 glömmer stoppa motorn": ("1-7", 0, """level = start_level("1-7")
 level.door.move_up()
 wait(7)
 level.door.move_down()
 """),
-    "0-8 utan lampa": ("0-8", 2, """level = start_level("0-8")
+    "1-8 utan lampa": ("1-8", 2, """level = start_level("1-8")
 level.elevator.move_up()
 wait(4)
 level.elevator.stop()
@@ -146,7 +146,7 @@ level.elevator.move_down()
 wait(2)
 level.elevator.stop()
 """),
-    "0-8 lampan släcks för sent": ("0-8", 2, """level = start_level("0-8")
+    "1-8 lampan släcks för sent": ("1-8", 2, """level = start_level("1-8")
 level.elevator.move_up()
 wait(4)
 level.elevator.stop()
@@ -157,7 +157,7 @@ wait(2)
 level.elevator.stop()
 level.unload_lamp.off()
 """),
-    "2-5 glömda parenteser": ("2-5", 0, """level = start_level("2-5")
+    "2-3 glömda parenteser": ("2-3", 0, """level = start_level("2-3")
 a = level.tank_1.level
 b = level.tank_2.level
 level.total_display.show(a + b)
@@ -176,7 +176,7 @@ wait(tid)
 level.water_pump.stop()
 level.juice_pump.stop()
 """),
-    "3-5 and i stället för or": ("3-5", 0, """level = start_level("3-5")
+    "3-3 and i stället för or": ("3-3", 0, """level = start_level("3-3")
 if level.emergency_stop.is_pressed and not level.gate.is_closed:
     level.warning_lamp.on()
 else:
@@ -206,7 +206,7 @@ else:
 wait(4)
 level.door.stop()
 """),
-    "4-4 lampan för klar tänds i loopen": ("4-4", 2, """level = start_level("4-4")
+    "4-1 lampan för klar tänds i loopen": ("4-1", 2, """level = start_level("4-1")
 for i in range(10):
     level.warning_lamp.on()
     wait(0.5)
@@ -214,29 +214,29 @@ for i in range(10):
     wait(0.5)
     level.done_lamp.on()
 """),
-    "4-4 blinkar 11 gånger": ("4-4", 0, """level = start_level("4-4")
+    "4-1 blinkar 11 gånger": ("4-1", 0, """level = start_level("4-1")
 for i in range(11):
     level.warning_lamp.on()
     wait(0.5)
     level.warning_lamp.off()
     wait(0.5)
 """),
-    "4-5 while före start behöver ingen if": ("4-5", 3, """level = start_level("4-5")
+    "4-3 while före start behöver ingen if": ("4-3", 3, """level = start_level("4-3")
 level.pump.start()
 while level.tank.level < 750:
     wait(0.05)
 level.pump.stop()
 """),
-    "4-5 fast tid": ("4-5", 0, """level = start_level("4-5")
+    "4-3 fast tid": ("4-3", 0, """level = start_level("4-3")
 level.pump.start()
 wait(5.5)
 level.pump.stop()
 """),
-    "4-6 väntar inte på pressen": ("4-6", 0, """level = start_level("4-6")
+    "4-4 väntar inte på pressen": ("4-4", 0, """level = start_level("4-4")
 for i in range(level.order_display.value):
     level.press.start()
 """),
-    "5-3 print i stället för return": ("5-3", 0, """level = start_level("5-3")
+    "5-2 print i stället för return": ("5-2", 0, """level = start_level("5-2")
 def to_fahrenheit(celsius):
     print(celsius * 1.8 + 32)
 level.fahrenheit_1.show(to_fahrenheit(level.celsius_1.value))
@@ -250,7 +250,7 @@ level.level_display.show(scale(level.level_ma.value, 0, 2000))
 level.pressure_display.show(scale(level.pressure_ma.value, 0, 10))
 level.temp_display.show(scale(level.temp_ma.value, -50, 150))
 """),
-    "5-6 beroende if-satser": ("5-6", 0, """level = start_level("5-6")
+    "5-3 beroende if-satser": ("5-3", 0, """level = start_level("5-3")
 if level.button_1.is_pressed and level.gate_1.is_closed:
     level.press_1.start()
 elif level.button_2.is_pressed and level.gate_2.is_closed:
@@ -259,7 +259,7 @@ else:
     level.alarm_1.on()
     level.alarm_2.on()
 """),
-    "6-4 stoppar inte bandet": ("6-4", 0, """level = start_level("6-4")
+    "6-2 stoppar inte bandet": ("6-2", 0, """level = start_level("6-2")
 colors = []
 level.conveyor.start()
 for i in range(8):
@@ -268,12 +268,12 @@ for i in range(8):
 level.red_display.show(colors.count("red"))
 level.blue_display.show(colors.count("blue"))
 """),
-    "6-5 delar med 5": ("6-5", 0, """level = start_level("6-5")
+    "6-4 delar med 5": ("6-4", 0, """level = start_level("6-4")
 values = [level.sensor_1.value, level.sensor_2.value, level.sensor_3.value, level.sensor_4.value,
           level.sensor_5.value]
 level.average_display.show(sum(v for v in values if 0 <= v <= 150) / 5)
 """),
-    "6-5 gränserna räknas som trasiga": ("6-5", 1, """level = start_level("6-5")
+    "6-4 gränserna räknas som trasiga": ("6-4", 1, """level = start_level("6-4")
 values = [level.sensor_1.value, level.sensor_2.value, level.sensor_3.value, level.sensor_4.value,
           level.sensor_5.value]
 good = [v for v in values if 0 < v < 150]
@@ -316,7 +316,7 @@ def scan(io, mem):
     io.conveyor = mem.running
 run_plc("P-3", scan)
 """),
-    "5-1 utan hysteres": ("5-1", 0, """level = start_level("5-1")
+    "5-6 utan hysteres": ("5-6", 0, """level = start_level("5-6")
 while True:
     if level.tank.level < 300:
         level.pump.start()
@@ -324,7 +324,7 @@ while True:
         level.pump.stop()
     wait(0.05)
 """),
-    "5-1 utan larm": ("5-1", 2, """level = start_level("5-1")
+    "5-6 utan larm": ("5-6", 2, """level = start_level("5-6")
 def pump_should_run(liters, running):
     if liters < 300:
         return True
@@ -338,7 +338,7 @@ while True:
         level.pump.stop()
     wait(0.1)
 """),
-    "5-1 glömmer loopen": ("5-1", 0, """level = start_level("5-1")
+    "5-6 glömmer loopen": ("5-6", 0, """level = start_level("5-6")
 if level.tank.level < 300:
     level.pump.start()
 """),
@@ -505,22 +505,22 @@ def test_starter_files_run_but_do_not_pass(path):
     level = load_level(path.stem.split("_")[0])
     results = run_quick_test(level, path)
     assert compute_stars(level, results) == 0
-    if level.id != "6-6":  # startfilen till 6-6 har ett syntaxfel som eleven ska hitta
+    if level.id != "6-3":  # startfilen till 6-3 har ett syntaxfel som eleven ska hitta
         assert not any(r.get("error") for r in results), results
 
 
 def test_hitta_tre_fel_needs_all_three_corrections(tmp_path):
-    """Startfilen till 6-6 har tre fel. Två rättade räcker inte."""
-    code = (ROOT / "uppgifter" / "6-6_hitta_tre_fel.py").read_text(encoding="utf-8")
+    """Startfilen till 6-3 har tre fel. Två rättade räcker inte."""
+    code = (ROOT / "uppgifter" / "6-3_hitta_tre_fel.py").read_text(encoding="utf-8")
     fixes = [("range(1, 5)\n", "range(1, 5):\n"), ("range(1, 5)", "range(4)"), ("level > 200", "level < 200")]
-    level = load_level("6-6")
+    level = load_level("6-3")
     for skip in (None, 0, 1, 2):
         text = code
         for i, (a, b) in enumerate(fixes):
             assert text.count(a) == 1
             if i != skip:
                 text = text.replace(a, b)
-        script = tmp_path / f"6-6_{skip}.py"
+        script = tmp_path / f"6-3_{skip}.py"
         script.write_text(text, encoding="utf-8")
         assert compute_stars(level, run_quick_test(level, script)) == (3 if skip is None else 0), skip
 
@@ -532,13 +532,20 @@ def test_enough_levels_per_session():
     assert all(sessions.count(s) >= 6 for s in (4, 5, 6))
 
 
-def test_level_map_order_follows_order_attribute():
+def test_level_numbers_are_session_and_order():
+    """Första siffran är passet, andra är ordningen 1, 2, 3 … utan luckor. Kartan följer numren."""
     from fabriken.levelmap import _collect
 
-    ids = [lv.id for lv, _ in _collect()]
-    assert ids[:3] == ["0-1", "0-4", "0-2"]
-    assert ids.index("5-2") < ids.index("5-1") < ids.index("6-3") < ids.index("6-1")
-    assert ids[-2:] == ["S-1", "S-2"]
+    levels = [lv for lv, _ in _collect()]
+    for session in range(1, 9):
+        ids = [lv.id for lv in levels if lv.session == session]
+        assert ids == [f"{session}-{i}" for i in range(1, len(ids) + 1)]
+    assert [lv.id for lv in levels][-2:] == ["S-1", "S-2"]
+
+
+def test_files_have_same_names_everywhere():
+    names = {d: {p.name for p in (ROOT / d).glob("[1-8]-*.py")} for d in ("fabriken/levels", "uppgifter", "losningar")}
+    assert names["fabriken/levels"] == names["uppgifter"] == names["losningar"]
 
 
 def test_course_level_layouts_are_valid():
@@ -551,19 +558,19 @@ def test_course_level_layouts_are_valid():
 
 
 def test_tre_tankar_needs_all_three_corrections(tmp_path):
-    """Startfilen till 6-1 har tre fel. Två rättade räcker inte."""
-    code = (ROOT / "uppgifter" / "6-1_tre_tankar.py").read_text(encoding="utf-8")
+    """Startfilen till 6-5 har tre fel. Två rättade räcker inte."""
+    code = (ROOT / "uppgifter" / "6-5_tre_tankar.py").read_text(encoding="utf-8")
     fixes = [("running == False", "running = False"),
              ("level.tank_2.level, level.pump_1.is_running", "level.tank_2.level, level.pump_2.is_running"),
              ("level.pump_3, pump_should_run(level.tank_1.level", "level.pump_3, pump_should_run(level.tank_3.level")]
-    level = load_level("6-1")
+    level = load_level("6-5")
     for skip in (None, 0, 1, 2):
         text = code
         for i, (a, b) in enumerate(fixes):
             assert text.count(a) == 1
             if i != skip:
                 text = text.replace(a, b)
-        script = tmp_path / f"6-1_{skip}.py"
+        script = tmp_path / f"6-5_{skip}.py"
         script.write_text(text, encoding="utf-8")
         assert compute_stars(level, run_quick_test(level, script)) == (2 if skip is None else 0), skip
 
@@ -571,9 +578,9 @@ def test_tre_tankar_needs_all_three_corrections(tmp_path):
 def test_loop_without_wait_is_explained(tmp_path):
     from fabriken.quicktest import summarize
 
-    script = tmp_path / "5-1_elev.py"
-    script.write_text(HEAD + 'level = start_level("5-1")\nwhile True:\n    level.pump.stop()\n', encoding="utf-8")
-    level = load_level("5-1")
+    script = tmp_path / "5-6_elev.py"
+    script.write_text(HEAD + 'level = start_level("5-6")\nwhile True:\n    level.pump.stop()\n', encoding="utf-8")
+    level = load_level("5-6")
     rows = summarize(level, run_quick_test(level, script))
     assert "saknar wait()" in rows[0][2]
 
@@ -594,17 +601,17 @@ def test_typical_mistakes_get_expected_stars(name, tmp_path):
 
 
 @pytest.mark.parametrize("code, fragment", [
-    ('level = start_level("0-1")\nsvar = input("?")', "input()"),
-    ('level = start_level("0-1")\nlevel.green_lamp.of()', "har inget som heter 'of'"),
-    ('from fabriken import run_plc\ndef scan(io, mem):\n    while True:\n        pass\nrun_plc("0-1", scan)',
+    ('level = start_level("1-1")\nsvar = input("?")', "input()"),
+    ('level = start_level("1-1")\nlevel.green_lamp.of()', "har inget som heter 'of'"),
+    ('from fabriken import run_plc\ndef scan(io, mem):\n    while True:\n        pass\nrun_plc("1-1", scan)',
      "ingen PLC-nivå"),
 ])
 def test_quick_test_explains_problems(code, fragment, tmp_path):
     from fabriken.quicktest import summarize
 
-    script = tmp_path / "0-1_elev.py"
+    script = tmp_path / "1-1_elev.py"
     script.write_text(HEAD + code, encoding="utf-8")
-    level = load_level("0-1")
+    level = load_level("1-1")
     rows = summarize(level, run_quick_test(level, script))
     assert fragment in rows[0][2]
 
@@ -623,14 +630,14 @@ def test_every_level_loads(level_id):
 # ------------------------------------------------------------------ felaktiga lösningar klarar inte nivåerna
 
 WRONG = {
-    "box_falls_off": ('level = start_level("0-2")\nlevel.conveyor.start()\nwait(15)\nlevel.conveyor.stop()', FAILED),
-    "box_too_short": ('level = start_level("0-2")\nlevel.conveyor.start()\nwait(1)\nlevel.conveyor.stop()', RUNNING),
-    "red_still_on": ('level = start_level("0-1")\nlevel.green_lamp.on()', RUNNING),
-    "four_blinks": ('level = start_level("0-3")\nfor i in range(4):\n    level.warning_lamp.on()\n    wait(0.5)\n'
+    "box_falls_off": ('level = start_level("1-3")\nlevel.conveyor.start()\nwait(15)\nlevel.conveyor.stop()', FAILED),
+    "box_too_short": ('level = start_level("1-3")\nlevel.conveyor.start()\nwait(1)\nlevel.conveyor.stop()', RUNNING),
+    "red_still_on": ('level = start_level("1-1")\nlevel.green_lamp.on()', RUNNING),
+    "four_blinks": ('level = start_level("1-4")\nfor i in range(4):\n    level.warning_lamp.on()\n    wait(0.5)\n'
                     '    level.warning_lamp.off()\n    wait(0.5)', RUNNING),
-    "overflow": ('level = start_level("2-3")\nlevel.pump.start()\nwait(30)\nlevel.pump.stop()', FAILED),
-    "wrong_scaling": ('level = start_level("2-2")\nlevel.percent_display.show(level.level_sensor.ma / 20 * 100)', RUNNING),
-    "string_on_display": ('level = start_level("2-1")\nlevel.level_display.show(str(level.tank.level / 5))', RUNNING),
+    "overflow": ('level = start_level("2-5")\nlevel.pump.start()\nwait(30)\nlevel.pump.stop()', FAILED),
+    "wrong_scaling": ('level = start_level("2-4")\nlevel.percent_display.show(level.level_sensor.ma / 20 * 100)', RUNNING),
+    "string_on_display": ('level = start_level("2-2")\nlevel.level_display.show(str(level.tank.level / 5))', RUNNING),
 }
 
 
@@ -645,11 +652,11 @@ def test_wrong_solution_does_not_complete(name):
 
 @pytest.mark.parametrize("code, fragment", [
     ('start_level("9-9")', "Hittar ingen nivå"),
-    ('level = start_level("0-1")\nlevel.green_lamp.of()', "har inget som heter 'of'"),
-    ('level = start_level("0-1")\nlevel.lamp.on()', "Nivån har ingen komponent som heter 'lamp'"),
-    ('level = start_level("0-1")\nlevel.green_lamp.is_on = True', "green_lamp.on()"),
-    ('level = start_level("0-2")\nwait("3")', "wait() vill ha ett tal"),
-    ('level = start_level("0-1")\nstart_level("0-1")', "bara anropas en gång"),
+    ('level = start_level("1-1")\nlevel.green_lamp.of()', "har inget som heter 'of'"),
+    ('level = start_level("1-1")\nlevel.lamp.on()', "Nivån har ingen komponent som heter 'lamp'"),
+    ('level = start_level("1-1")\nlevel.green_lamp.is_on = True', "green_lamp.on()"),
+    ('level = start_level("1-3")\nwait("3")', "wait() vill ha ett tal"),
+    ('level = start_level("1-1")\nstart_level("1-1")', "bara anropas en gång"),
 ])
 def test_friendly_errors(code, fragment):
     status, text = run_script("from fabriken import start_level, wait\n" + code, timeout=3)
@@ -910,7 +917,7 @@ PLC = "from fabriken import run_plc\n"
 def test_plc_errors_are_explained(body, fragment, tmp_path):
     from fabriken.quicktest import summarize
 
-    script = tmp_path / "5-1_elev.py"
+    script = tmp_path / "5-6_elev.py"
     script.write_text(PLC + "def scan(io, mem):\n" + body + 'run_plc("P-1", scan)\n', encoding="utf-8")
     level = load_level("P-1")
     rows = summarize(level, run_quick_test(level, script))
@@ -1153,8 +1160,8 @@ def test_export_and_class_overview(tmp_path, monkeypatch):
     monkeypatch.setenv("FABRIKEN_HEADLESS", "1")
     for i, name in enumerate(["Anna Ek", "Bo Ström"]):
         monkeypatch.setenv("FABRIKEN_DATA", str(tmp_path / f"d{i}"))
-        progress.record("0-1", 3)
-        progress.record("5-1", i)
+        progress.record("1-1", 3)
+        progress.record("5-6", i)
         progress.record("X-1", 1)
         path = export_progress(name, folder=tmp_path / "in")
     assert path.name == "framsteg_Bo_Ström.json"
@@ -1163,7 +1170,7 @@ def test_export_and_class_overview(tmp_path, monkeypatch):
     rows = csv_path.read_text(encoding="utf-8-sig").splitlines()
     head = rows[0].split(";")
     anna = rows[1].split(";")
-    assert anna[head.index("0-1")] == "3" and anna[head.index("5-1")] == "0" and anna[1] == "4"
+    assert anna[head.index("1-1")] == "3" and anna[head.index("5-6")] == "0" and anna[1] == "4"
     assert "X-1" in head  # nivåer som inte följer med Fabriken (t.ex. lärarens egna) får egna kolumner
 
 

@@ -14,7 +14,7 @@
 5. Öppna Thonny. Välj Verktyg -> Alternativ -> Tolk och välj
    den Python-version du installerade i steg 1.
 
-6. Öppna uppgifter\0-1_tand_lampan.py i Thonny och tryck F5.
+6. Öppna uppgifter\1-1_tand_lampan.py i Thonny och tryck F5.
    Ett fabriksfönster ska öppnas.
 
 7. Vill du se alla nivåer och dina stjärnor: öppna

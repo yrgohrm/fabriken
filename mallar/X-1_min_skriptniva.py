@@ -1,7 +1,7 @@
 """MALL: en nivå i skriptläge (pass 1–4). Kopiera filen, byt namn och ändra.
 
 Filnamnet ska vara <id>_<namn>.py och id:t samma som i Level(id=...).
-Id som börjar med en siffra hamnar i det passet på nivåkartan (t.ex. "3-5" → pass 3).
+Id som börjar med en siffra hamnar i det passet på nivåkartan (t.ex. "3-9" → pass 3).
 Andra id (t.ex. "X-1") hamnar under "Övrigt".
 
 Kontrollera nivån:   python -m fabriken.kontrollera mallar/X-1_min_skriptniva.py

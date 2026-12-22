@@ -5,11 +5,11 @@ En nivåfil är en vanlig Python-fil som skapar en variabel som heter ``level``:
     from fabriken.level import Level
     from fabriken.components import Lamp
 
-    level = Level(id="0-1", title="Tänd lampan", description="...")
+    level = Level(id="1-1", title="Tänd lampan", description="...")
     lamp = level.add(Lamp("green_lamp", x=8, y=7, color="green"))
     level.goal("Den gröna lampan lyser", lambda: lamp.is_on)
 
-Filen ska heta ``<id>_<namn>.py``, t.ex. ``0-1_tand_lampan.py``.
+Filen ska heta ``<id>_<namn>.py``, t.ex. ``1-1_tand_lampan.py``.
 """
 
 import os
@@ -51,16 +51,13 @@ class Level:
     """Beskriver en nivå: komponenter, mål och vad som räknas som misslyckande."""
 
     def __init__(self, id, title, description="", mode="script", hold_time=1.5, session=None,
-                 time_limit=60, order=None):
+                 time_limit=60):
         self.id = id
         self.title = title
         self.description = description
         self.mode = mode
         # Vilket kurspass nivån hör till (för nivåkartan). Gissas från id om det inte anges.
         self.session = session if session is not None else _session_from_id(id)
-        # Var i passet nivån visas på nivåkartan. Vanligtvis samma som numret efter strecket, men en lätt
-        # nivå med högt nummer kan flyttas fram: order=1.5 hamnar mellan nivå 1 och 2.
-        self.order = order if order is not None else _order_from_id(id)
         # Längsta tid (simulerade sekunder) ett testfall får ta i snabbtestet.
         self.time_limit = time_limit
         self.scenarios = []
@@ -148,11 +145,6 @@ def _session_from_id(level_id):
     return None
 
 
-def _order_from_id(level_id):
-    last = level_id.split("-")[-1]
-    return int(last) if last.isdigit() else 0
-
-
 def compute_stars(level, results):
     """Räkna ut stjärnor (0–3) från snabbtestets resultat (en dict per testfall, i samma ordning).
 
@@ -214,9 +206,9 @@ def _sort_key(level_id):
 
 
 def load_level(name, levels=None):
-    """Ladda en nivå. ``name`` kan vara t.ex. ``"0-1"`` eller ``"0-1 Tänd lampan"``."""
+    """Ladda en nivå. ``name`` kan vara t.ex. ``"1-1"`` eller ``"1-1 Tänd lampan"``."""
     if not isinstance(name, str) or not name.strip():
-        raise FabrikenFel('start_level() vill ha nivåns nummer som text, t.ex. start_level("0-1").')
+        raise FabrikenFel('start_level() vill ha nivåns nummer som text, t.ex. start_level("1-1").')
     level_id = name.strip().split()[0]
     levels = levels if levels is not None else available_levels()
     if level_id not in levels:

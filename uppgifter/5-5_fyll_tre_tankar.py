@@ -11,7 +11,7 @@
 #   tank.level       pump.start()       pump.stop()
 #   wait(0.05)
 #
-# Tips: du har redan löst det för EN tank i nivå 4-5.
+# Tips: du har redan löst det för EN tank i nivå 4-3.
 
 from fabriken import start_level, wait
 

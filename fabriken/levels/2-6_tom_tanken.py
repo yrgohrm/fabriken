@@ -1,4 +1,4 @@
-"""Nivå 2-6: Töm tanken. Begrepp: samma beräkning som i 2-3, men åt andra hållet."""
+"""Nivå 2-6: Töm tanken. Begrepp: samma beräkning som i 2-5, men åt andra hållet."""
 from fabriken.components import Tank, Valve
 from fabriken.level import Level
 

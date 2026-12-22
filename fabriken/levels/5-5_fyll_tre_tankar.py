@@ -7,7 +7,6 @@ TARGETS = (300, 500, 800)
 level = Level(
     id="5-5",
     title="Fyll tre tankar",
-    order=0.5,
     description=(
         "Fyll tank_1 till 300 liter, tank_2 till 500 liter och tank_3 till 800 liter. "
         "En tank som redan har tillräckligt ska inte fyllas på.\n\n"
@@ -47,6 +46,6 @@ for i, target in enumerate(TARGETS):
     level.goal(f"tank_{i + 1} är fylld till {target} liter", lambda i=i: right_level(i))
 level.goal("Alla pumpar står still", lambda: not any(p._running for p in pumps))
 
-level.hint("Funktionen är din lösning från 4-5, men med pump, tank och target i stället för fasta namn och tal.")
+level.hint("Funktionen är din lösning från 4-3, men med pump, tank och target i stället för fasta namn och tal.")
 level.hint("Inuti funktionen: pump.start(), while tank.level < target: wait(0.05), pump.stop()")
 level.hint("Anropa: fill(level.pump_1, level.tank_1, 300)")

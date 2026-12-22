@@ -121,7 +121,7 @@ def _new_sim(level, index, rows, stars, hints, record=None):
 
 
 def start_level(name):
-    """Starta en nivå, t.ex. ``level = start_level("0-1")``. Öppnar fabriksfönstret.
+    """Starta en nivå, t.ex. ``level = start_level("1-1")``. Öppnar fabriksfönstret.
 
     Först körs ett snabbtest där programmet provas mot alla nivåns testfall. Sedan visas
     ett av testfallen i fönstret – det första som misslyckades, annars ett slumpvis valt."""

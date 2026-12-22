@@ -22,8 +22,6 @@ def _collect():
         except Exception:  # en trasig nivåfil ska inte stoppa kartan
             continue
         levels.append((lv, path))
-    # I passets ordning (Level.order). Nivåer utan pass kommer sist och behåller sin ordning.
-    levels.sort(key=lambda item: (1, 0, 0) if item[0].session is None else (0, item[0].session, item[0].order))
     return levels
 
 

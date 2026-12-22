@@ -11,7 +11,6 @@ SENSORS = [  # (namn, text, enhet, min, max)
 level = Level(
     id="5-4",
     title="Skala alla givare",
-    order=0.4,
     description=(
         "Tre givare ger 4–20 mA men har olika mätområden:\n"
         "• level_ma: 0 till 2000 liter\n"
@@ -47,6 +46,6 @@ for i, (name, _, _, low, high) in enumerate(SENSORS):
                lambda i=i, low=low, high=high: outputs[i].shows(
                    low + (expect["ma"][i] - 4) / 16 * (high - low), (high - low) / 200))
 
-level.hint("Börja med andelen, som i 2-2: (ma - 4) / 16 ger ett tal mellan 0 och 1.")
+level.hint("Börja med andelen, som i 2-4: (ma - 4) / 16 ger ett tal mellan 0 och 1.")
 level.hint("Hur stort är mätområdet? high - low. Andelen gånger det, plus startvärdet low.")
 level.hint("return low + (ma - 4) / 16 * (high - low)")

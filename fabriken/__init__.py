@@ -2,7 +2,7 @@
 
     from fabriken import start_level, wait
 
-    level = start_level("0-1")
+    level = start_level("1-1")
     level.green_lamp.on()
 """
 
@@ -10,7 +10,7 @@ import os
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-__version__ = "0.9.0"
+__version__ = "0.10.0"
 
 from .export import export_progress  # noqa: E402
 from .levelmap import show_map  # noqa: E402

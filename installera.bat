@@ -37,7 +37,7 @@ echo ================================================
 echo.
 echo Öppna Thonny och kontrollera att Thonny använder samma Python
 echo som står ovan (Verktyg - Alternativ - Tolk).
-echo Öppna sedan uppgifter\0-1_tand_lampan.py och tryck F5.
+echo Öppna sedan uppgifter\1-1_tand_lampan.py och tryck F5.
 echo.
 pause
 exit /b 0

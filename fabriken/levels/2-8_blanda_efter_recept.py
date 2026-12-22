@@ -39,5 +39,5 @@ level.goal("Rätt mängd koncentrat (20 %)", lambda: abs(juice._pumped - 0.2 * e
 level.goal("Båda pumparna står still", lambda: not water.is_running and not juice.is_running)
 
 level.hint("Börja med mängderna: vatten = bestallning * 0.8 och koncentrat = bestallning * 0.2")
-level.hint("Räkna sedan ut en tid för varje pump, precis som i 2-3: liter / (flöde / 60)")
+level.hint("Räkna sedan ut en tid för varje pump, precis som i 2-5: liter / (flöde / 60)")
 level.hint("Kör pumparna en i taget: starta, vänta, stoppa. Sedan nästa pump.")

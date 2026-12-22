@@ -10,7 +10,7 @@
 #   level.valve.close()
 #   wait(sekunder)
 #
-# Tips: jämför med nivå 2-3. Vad är lika, och vad är tvärtom?
+# Tips: jämför med nivå 2-5. Vad är lika, och vad är tvärtom?
 
 from fabriken import start_level, wait
 

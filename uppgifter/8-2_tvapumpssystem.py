@@ -20,7 +20,7 @@
 #   level.time                       sekunder sedan nivån startade
 #
 # Tips: bygg i små steg och kör snabbtestet ofta. Börja med en pump och hysteres
-# (som 5-1), lägg sedan till hjälppumpen, sedan växlingen, sist pumpfelen.
+# (som 5-6), lägg sedan till hjälppumpen, sedan växlingen, sist pumpfelen.
 # Funktioner gör koden lättare: samma övervakning behövs för båda pumparna.
 
 from fabriken import start_level, wait
