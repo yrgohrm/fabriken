@@ -3,7 +3,7 @@
 Kör från mappen fabriken:   python tools/bygg_zip.py
 Resultat:                   dist/Fabriken-<version>.zip
 
-Zip-filen innehåller installera.bat, LAS_MIG.txt, uppgifter/ och paket/ (Fabriken som wheel-fil).
+Zip-filen innehåller installera_fabriken.py, LAS_MIG.txt, uppgifter/ och paket/ (Fabriken som wheel-fil).
 Lösningarna (losningar/) följer INTE med.
 """
 
@@ -29,7 +29,7 @@ def main():
         shutil.rmtree(ROOT / "build", ignore_errors=True)
         subprocess.run([sys.executable, "-m", "pip", "wheel", str(ROOT), "--no-deps", "-q",
                         "-w", str(target / "paket")], check=True)
-        shutil.copy(ROOT / "installera.bat", target)
+        shutil.copy(ROOT / "installera_fabriken.py", target)
         shutil.copy(ROOT / "LAS_MIG.txt", target)
         shutil.copytree(ROOT / "uppgifter", target / "uppgifter",
                         ignore=shutil.ignore_patterns("__pycache__"))

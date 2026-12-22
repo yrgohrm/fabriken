@@ -548,6 +548,14 @@ def test_files_have_same_names_everywhere():
     assert names["fabriken/levels"] == names["uppgifter"] == names["losningar"]
 
 
+def test_installer_explains_when_zip_is_not_unpacked(tmp_path):
+    script = tmp_path / "installera_fabriken.py"
+    script.write_text((ROOT / "installera_fabriken.py").read_text(encoding="utf-8"), encoding="utf-8")
+    r = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, encoding="utf-8",
+                       env=dict(os.environ, PYTHONIOENCODING="utf-8"), timeout=30)
+    assert r.returncode == 1 and "Packa upp HELA zip-filen" in r.stdout and "Traceback" not in r.stderr
+
+
 def test_course_level_layouts_are_valid():
     from fabriken.kontrollera import check
 

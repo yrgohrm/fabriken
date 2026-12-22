@@ -1,26 +1,22 @@
 ﻿FABRIKEN - kom igång
 ====================
 
-1. Installera Python från https://www.python.org/downloads/
-   Kryssa i "Add python.exe to PATH".
+1. Installera Thonny från https://thonny.org
+   Python följer med, så du behöver inte installera något annat.
 
-2. Installera Thonny från https://thonny.org
-
-3. Packa upp HELA den här zip-filen till en mapp du hittar,
+2. Packa upp HELA den här zip-filen till en mapp du hittar,
    t.ex. Dokument\Fabriken (dubbelklicka inte bara inne i zip-filen).
 
-4. Dubbelklicka på installera.bat i den uppackade mappen.
+3. Öppna installera_fabriken.py i Thonny och tryck F5.
+   Vänta tills det står KLART! (kräver internet)
 
-5. Öppna Thonny. Välj Verktyg -> Alternativ -> Tolk och välj
-   den Python-version du installerade i steg 1.
-
-6. Öppna uppgifter\1-1_tand_lampan.py i Thonny och tryck F5.
+4. Öppna uppgifter\1-1_tand_lampan.py i Thonny och tryck F5.
    Ett fabriksfönster ska öppnas.
 
-7. Vill du se alla nivåer och dina stjärnor: öppna
+5. Vill du se alla nivåer och dina stjärnor: öppna
    uppgifter\00_nivakarta.py och tryck F5.
 
-8. När läraren ber om dina framsteg: öppna
+6. När läraren ber om dina framsteg: öppna
    uppgifter\00_exportera_framsteg.py, tryck F5 och skriv ditt namn.
    Lämna in filen som skapas.
 

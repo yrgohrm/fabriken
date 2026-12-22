@@ -22,9 +22,9 @@ level.conveyor.stop()
 | `tests/` | Automatiska tester |
 | `tools/bygg_zip.py` | Bygger zip-filen till lärplattformen |
 | `mallar/`, `EGNA_NIVAER.md` | Mallar och guide för lärarens egna nivåer |
-| `installera.bat`, `LAS_MIG.txt` | Följer med i zip-filen |
+| `installera_fabriken.py`, `LAS_MIG.txt` | Följer med i zip-filen. Eleven öppnar skriptet i Thonny och trycker F5; det installerar Fabriken och pygame-ce i den Python som Thonny använder |
 
-## Nivåer (version 0.10)
+## Nivåer (version 0.11)
 
 | Nivå | Namn | Pass | Begrepp | Testfall |
 |---|---|---|---|---|
