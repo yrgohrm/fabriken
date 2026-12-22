@@ -22,13 +22,20 @@ right = level.add(Button("right_hand", 14, 6, color="yellow", label="Höger"))
 expect = {"run": True}
 
 
+def update():
+    expect["run"] = left._pressed and right._pressed and gate._closed
+
+
 def situation(left_held, right_held, closed):
     def setup():
         left._set_pressed(left_held)
         right._set_pressed(right_held)
         gate._set_closed(closed)
-        expect["run"] = left_held and right_held and closed
+        update()
     return setup
+
+
+level.rerun_on_click(update)
 
 
 level.scenario("Båda händerna, grinden stängd", situation(True, True, True))

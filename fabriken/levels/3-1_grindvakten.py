@@ -21,11 +21,18 @@ red = level.add(Lamp("red_lamp", 14, 6, color="red", label="Öppen"))
 expect = {"closed": True}
 
 
+def update():
+    expect["closed"] = gate._closed
+
+
 def gate_state(closed):
     def setup():
         gate._set_closed(closed)
-        expect["closed"] = closed
+        update()
     return setup
+
+
+level.rerun_on_click(update)
 
 
 level.scenario("Grinden stängd", gate_state(True))

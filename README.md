@@ -24,7 +24,7 @@ level.conveyor.stop()
 | `mallar/`, `EGNA_NIVAER.md` | Mallar och guide för lärarens egna nivåer |
 | `installera.bat`, `LAS_MIG.txt` | Följer med i zip-filen |
 
-## Nivåer (version 0.8)
+## Nivåer (version 0.9)
 
 | Nivå | Namn | Pass | Begrepp | Testfall |
 |---|---|---|---|---|
@@ -110,6 +110,18 @@ Framstegen sparas i `%APPDATA%\Fabriken\framsteg.json` och visas på nivåkartan
 - **Effekter:** konfetti när nivån är klar, plask när tanken svämmar över, damm när en låda hamnar på golvet och golvet som skakar när något går fel. Effekterna ritas bara i fönstret och påverkar aldrig simuleringen eller snabbtestet (`effects.py`).
 - **Ljud:** korta ljud som skapas i programmet (ingen ljudfil eller numpy behövs). **M** i fönstret stänger av ljudet; `FABRIKEN_SOUND=0` stänger av det helt. Saknas ljudkort blir det tyst.
 - **Rekord:** en nivå kan ha ett rekord att tävla om med `level.score(...)` (se 8-3). Eleven ser sitt resultat och sitt rekord efter snabbtestet. Klassöversikten visar en topplista från elevernas inlämnade filer.
+
+## Klicka och prova (omkörning vid klick)
+
+I 3-1, 3-2, 3-5, 3-7, 3-8 och 5-6 körs elevens program en gång uppifrån och ner. När man klickar på en grind, knapp, omkopplare eller ett hinder i fönstret börjar testfallet om med de nya lägena, och **programmet körs igen från början**. Eleven behöver inte ändra något i sin kod. Målen i panelen visar om programmet gjorde rätt i det nya läget.
+
+- Allt annat i nivån börjar också om, t.ex. portens läge och tankens nivå. Utskrifter med `print()` kommer en gång per körning.
+- Klickar man medan programmet fortfarande arbetar (t.ex. `wait(4)` i 3-8) körs det om när det är klart.
+- Ett program med egen `while True:` körs aldrig om. Det läser ju av givarna själv.
+- Högerklick på en knapp håller den intryckt, så att man kan hålla in två knappar i 3-2.
+- Klicken påverkar inte stjärnorna. De kommer från snabbtestet.
+
+Koden finns i `fabriken/rerun.py`. En nivå slår på det med `level.rerun_on_click(update)`.
 
 ## Loopar som styr hela tiden (pass 5–8)
 

@@ -22,13 +22,20 @@ manual = level.add(Button("manual_button", 14, 7, color="green", label="Hand"))
 expect = {"run": True}
 
 
+def update():
+    expect["run"] = tank._level < 300 if auto._on else manual._pressed
+
+
 def situation(is_auto, pressed, liters):
     def setup():
         auto._set_on(is_auto)
         manual._set_pressed(pressed)
         tank._set_level(liters)
-        expect["run"] = liters < 300 if is_auto else pressed
+        update()
     return setup
+
+
+level.rerun_on_click(update)
 
 
 level.scenario("Auto, låg nivå", situation(True, False, 200))

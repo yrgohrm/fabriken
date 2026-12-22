@@ -8,7 +8,7 @@ Miljövariabler (för test och för att ta skärmbilder):
     FABRIKEN_SCREENSHOT=fil    spara en skärmbild (när fönstret stängs, eller vid FABRIKEN_SCREENSHOT_AT sim-sekunder)
 
 I scanläget finns dessutom: paus (mellanslag), stega en scan (S eller högerpil) och fart (F).
-Högerklick på en knapp låser den intryckt (bra när man stegar).
+Högerklick på en knapp låser den intryckt (bra när man stegar, eller vill hålla in två knappar).
 """
 
 import json
@@ -25,8 +25,9 @@ from .errors import safe_print
 
 
 class App:
-    def __init__(self, sim):
+    def __init__(self, sim, rerunner=None):
         self.sim = sim
+        self.rerunner = rerunner  # kör om elevens program vid klick (bara vissa nivåer)
         env = os.environ.get
         self.speed = float(env("FABRIKEN_SPEED", "1"))
         self.headless = env("FABRIKEN_HEADLESS") == "1"
@@ -88,12 +89,12 @@ class App:
                 os._exit(0)  # elevens scan kommer aldrig att bli klar – avsluta hela programmet
 
     def _loop(self, pygame, screen, renderer):
-        sim = self.sim
         clock = pygame.time.Clock()
         ended_at = None
         shot_taken = False
         while True:
             real_dt = min(clock.tick(60) / 1000.0, 0.1)
+            sim = self.sim
             quit_requested = False
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
@@ -107,15 +108,15 @@ class App:
                 elif event.type == pygame.KEYDOWN and sim.plc is not None:
                     self._key(pygame, event.key)
                 elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
-                    if self._held is not None:
-                        self._held._set_pressed(False)
-                        self._held = None
+                    self._mouse_up()
             if quit_requested:
                 break
 
+            sim = self._rerun_if_changed()
             if sim.plc is None or not self.paused:
                 sim.advance(real_dt * self.speed * self.speeds[self.speed_index])
             renderer.paused = self.paused
+            renderer.click_reruns = self.rerunner is not None
             renderer.speed = self.speeds[self.speed_index]
             renderer.draw(sim, real_dt)
             pygame.display.flip()
@@ -136,6 +137,25 @@ class App:
             pygame.image.save(screen, self.screenshot)
         if self.autoclose:
             safe_print(f"FABRIKEN-STATUS: {sim.state}")
+
+    # ------------------------------------------------------------------ omkörning vid klick
+    def _changed(self, component):
+        if self.rerunner is not None:
+            self.rerunner.changed(component)
+
+    def _rerun_if_changed(self):
+        new = self.rerunner.tick() if self.rerunner is not None else None
+        if new is not None:
+            self.sim = new
+            if self._held is not None:  # knappen hålls fortfarande in, men i den nya simuleringen
+                self._held = new.level.component(self._held.name)
+        return self.sim
+
+    def _mouse_up(self):
+        if self._held is not None:
+            self._held._set_pressed(False)
+            self._changed(self._held)
+            self._held = None
 
     # ------------------------------------------------------------------ scanlägets kontroller
     def _key(self, pygame, key):
@@ -184,6 +204,7 @@ class App:
         if b is not None:
             b._set_pressed(not b._pressed)
             b._locked = b._pressed
+            self._changed(b)
 
     def _mouse_down(self, pos):
         from .render import TILE
@@ -205,6 +226,7 @@ class App:
                         c._locked = False
                         c._set_pressed(True)
                         self._held = c
+                    self._changed(c)
                     return
 
 

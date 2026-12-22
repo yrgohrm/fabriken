@@ -142,6 +142,7 @@ class Renderer:
         self.effects = None  # partiklar och ljud (effects.py), sätts av fönstret
         self.paused = False
         self.speed = 1.0
+        self.click_reruns = False  # programmet körs om när man klickar (rerun.py)
         self.controls = {}  # knapparna i PLC-panelen: namn -> Rect (läses av app.py)
 
     # ================================================================ huvudfunktion
@@ -168,6 +169,8 @@ class Renderer:
                 self.screen.subsurface((0, 0, GRID_PX_W, GRID_PX_H)).scroll(dx, dy)
         if sim.plc is not None:
             self._plc_box(sim)
+        if self.click_reruns:
+            self._rerun_note(sim)
         self._banner(sim)
         self._panel(sim)
 
@@ -630,9 +633,20 @@ class Renderer:
         self._human_label(p)
 
     # ================================================================ banderoll och panel
+    def _rerun_note(self, sim):
+        """Raden längst ner på golvet: att man kan klicka, eller varför programmet kördes om."""
+        lines = [(sim.trigger, ACCENT)] if sim.trigger else [
+            ("Klicka och prova! Då börjar testfallet om och ditt program körs igen.", SOFT)]
+        if any(isinstance(c, Button) for c in sim.level.components):
+            lines.append(("Högerklicka på en knapp för att hålla den intryckt.", MUTED))
+        for i, (line, color) in enumerate(reversed(lines)):
+            self.text(line, self.f.text, color, (GRID_PX_W // 2, GRID_PX_H - 16 - 20 * i), "midbottom")
+
     def _banner(self, sim):
         if sim.state not in (COMPLETED, FAILED):
             return
+        if sim.state == COMPLETED and sim.trigger is not None:
+            return  # efter ett klick räcker det med bockarna i panelen
         good = sim.state == COMPLETED
         title = "NIVÅN KLAR!" if good else "MISSLYCKADES"
         message = sim.message
@@ -691,7 +705,7 @@ class Renderer:
             ok = sum(1 for r in rows if r[1])
             y = self._section(x, y, w, f"SNABBTEST – {ok} AV {len(rows)} TESTFALL KLARA")
             for i, (name, passed, why, edge) in enumerate(rows):
-                shown = i == sim.scenario_index
+                shown = i == sim.scenario_index and sim.trigger is None
                 if shown:
                     pygame.draw.rect(s, (40, 46, 56), pygame.Rect(x - 6, y - 2, w + 12, 21), border_radius=4)
                 draw_check(s, pygame.Rect(x, y + 2, 15, 15), passed)
@@ -724,6 +738,8 @@ class Renderer:
                 title = "EXTRA"
             elif len(sim.scenarios) > 1:
                 title = f"MÅL – I FÖNSTRET: {sim.scenario.name.upper()}"
+            if sim.trigger is not None:
+                title = "MÅL – MED DINA ÄNDRINGAR"
             y = self._section(x, y, w, title)
             for g in lv.goals:
                 met = g.met or (sim.state == COMPLETED and not g.optional)

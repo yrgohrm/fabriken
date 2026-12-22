@@ -41,6 +41,7 @@ class Simulation:
         self.record = None  # rekord från snabbtestet (se Level.score)
         self.stars = None
         self.hints = []  # tips som visas i panelen
+        self.trigger = None  # varför programmet körts om, t.ex. "gate ändrades …" (se rerun.py)
         self.plc = None  # sätts av run_plc() i scanläget
         self.sequence = next((c for c in level.components if isinstance(c, TestSequence)), None)
         self._polls = 0  # hur många gånger programmet läst eller styrt något sedan senaste väntan

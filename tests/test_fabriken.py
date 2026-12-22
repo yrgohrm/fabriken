@@ -1,5 +1,6 @@
 """Tester för Fabriken. Kör med:  python -m pytest tests"""
 
+import json
 import os
 import subprocess
 import sys
@@ -787,6 +788,112 @@ def test_level_map_opens():
     env = dict(os.environ, FABRIKEN_HEADLESS="1", FABRIKEN_SCREENSHOT=str(Path(os.environ["FABRIKEN_DATA"]) / "map.png"))
     out = subprocess.run([sys.executable, "-m", "fabriken"], env=env, capture_output=True, timeout=60, cwd=ROOT)
     assert out.returncode == 0, out.stderr
+
+
+# ------------------------------------------------------------------ omkörning vid klick (rerun.py)
+
+def click(program, *steps, scenario=0):
+    """Kör ett program i fönstret och klicka. Returnerar (läget efter varje steg, all utskrift)."""
+    env = dict(os.environ, PYTHONPATH=str(ROOT), PYTHONIOENCODING="utf-8", FABRIKEN_SOUND="0",
+               FABRIKEN_SCENARIO=str(scenario))
+    out = subprocess.run([sys.executable, str(ROOT / "tests" / "klickare.py"), str(program), *steps], env=env,
+                         capture_output=True, text=True, encoding="utf-8", timeout=60, cwd=ROOT)
+    text = out.stdout + out.stderr
+    return [json.loads(ln[5:]) for ln in out.stdout.splitlines() if ln.startswith("LÄGE ")], text
+
+
+def test_click_reruns_program():
+    states, text = click(ROOT / "losningar" / "3-1_grindvakten.py", "gate", "gate")
+    assert [(s["green_lamp_on"], s["red_lamp_on"]) for s in states] == [(True, False), (False, True), (True, False)]
+    assert all(s["state"] == COMPLETED for s in states), text  # målen räknas om efter klicket
+    assert text.count("programmet körs igen") == 2
+
+
+def test_wrong_program_fails_goal_after_click(tmp_path):
+    script = tmp_path / "elev.py"
+    script.write_text(HEAD + 'level = start_level("3-1")\nlevel.green_lamp.on()\n', encoding="utf-8")
+    states, _ = click(script, "gate")
+    assert [s["state"] for s in states] == [COMPLETED, RUNNING]
+
+
+def test_two_buttons_can_be_locked_with_right_click():
+    states, _ = click(ROOT / "losningar" / "3-2_tvahandsmanover.py", "left_hand:right", "right_hand:right",
+                      scenario=4)  # inga händer
+    assert [s["press_strokes"] for s in states] == [0, 0, 1]
+    assert [s["alarm_lamp_on"] for s in states] == [True, True, False]
+
+
+def test_held_button_is_released_in_new_run():
+    states, _ = click(ROOT / "losningar" / "3-7_hand_eller_auto.py", "manual_button:down", "manual_button:up",
+                      scenario=3)  # handläge
+    assert [s["pump_running"] for s in states] == [False, True, False]
+
+
+def test_click_while_program_runs_waits_until_it_is_done():
+    """Porten stängs (4 s) när hindret kommer. Omkörningen får inte avbryta programmet."""
+    states, text = click(ROOT / "losningar" / "3-8_smart_port.py", "obstacle", "wait:2", scenario=1)
+    assert states[0]["state"] == RUNNING or states[0]["trigger"] is None
+    assert states[-1]["trigger"] and states[-1]["blocked_lamp_on"] and states[-1]["state"] == COMPLETED, text
+    assert "Fabriksfönstret stängdes" not in text
+
+
+def test_program_with_own_loop_is_never_rerun(tmp_path):
+    script = tmp_path / "elev.py"
+    script.write_text(HEAD + """level = start_level("3-1")
+while True:
+    if level.gate.is_closed:
+        level.green_lamp.on()
+        level.red_lamp.off()
+    else:
+        level.green_lamp.off()
+        level.red_lamp.on()
+    wait(0.05)
+""", encoding="utf-8")
+    # loopen tar aldrig slut, så klicket kommer från en egen tråd
+    script.write_text("""import json, threading, time
+def klicka():
+    import klickare
+    time.sleep(1)
+    klickare.click("gate", "")
+    time.sleep(0.7)
+    print("LÄGE", json.dumps(klickare.state()), flush=True)
+    import pygame
+    pygame.event.post(pygame.event.Event(pygame.QUIT))
+threading.Thread(target=klicka, daemon=True).start()
+""" + script.read_text(encoding="utf-8"), encoding="utf-8")
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(ROOT), str(ROOT / "tests")]), PYTHONIOENCODING="utf-8",
+               FABRIKEN_SOUND="0", FABRIKEN_HEADLESS="1", FABRIKEN_SCENARIO="0")
+    out = subprocess.run([sys.executable, str(script)], env=env, capture_output=True, text=True, encoding="utf-8",
+                         timeout=60, cwd=ROOT)
+    state = json.loads(next(ln[5:] for ln in out.stdout.splitlines() if ln.startswith("LÄGE ")))
+    assert state["red_lamp_on"] and not state["green_lamp_on"] and state["trigger"] is None
+
+
+def test_crash_in_rerun_is_shown_and_window_survives(tmp_path):
+    script = tmp_path / "elev.py"
+    script.write_text(HEAD + """level = start_level("3-1")
+if level.gate.is_closed:
+    level.green_lamp.on()
+else:
+    level.red_lampa.on()
+""", encoding="utf-8")
+    states, text = click(script, "gate", "gate")
+    assert "heter 'red_lampa'" in text and "line 6" in text and "rerun.py" not in text
+    assert states[-1]["green_lamp_on"] and states[-1]["state"] == COMPLETED
+
+
+def test_one_shot_levels_with_inputs_rerun():
+    """Nivåer där programmet körs en gång men det finns något att klicka på ska köras om vid klick."""
+    from fabriken.rerun import INPUTS
+    from fabriken.sequence import TestSequence
+
+    for level_id in available_levels():
+        level = load_level(level_id)
+        if level.mode == "plc" or level_id.startswith("S"):
+            continue
+        clickable = any(type(c) in INPUTS for c in level.components)
+        steered = any(isinstance(c, TestSequence) for c in level.components)  # programmet har en egen loop
+        assert (level.on_rerun is not None) == (clickable and not steered), level_id
 
 
 # ------------------------------------------------------------------ scanläget

@@ -72,6 +72,7 @@ class Level:
         self.fail_rules = []
         self.custom_signals = []  # (namn, "in"/"out", analog, funktion) – egna signaler i scanläget
         self.score_def = None  # rekord/topplista, se score()
+        self.on_rerun = None  # se rerun_on_click()
 
     def io_input(self, name, read, number=False):
         """(Scanläge) En egen ingång ``io.<name>``. ``read()`` returnerar värdet, t.ex. tankens nivå."""
@@ -109,6 +110,14 @@ class Level:
             scenario = names.index(scenario)
         self.score_def = {"name": name, "unit": unit, "value": value, "scenario": scenario,
                           "lower_is_better": lower_is_better}
+
+    def rerun_on_click(self, update):
+        """Kör elevens program igen när någon klickar på en knapp, grind eller liknande i fönstret.
+
+        För nivåer där programmet körs en gång uppifrån och ner och bara läser av givarna en gång.
+        Testfallet börjar om, men med de lägen man klickat fram. ``update()`` anropas då och ska räkna ut
+        vad som är rätt svar i det nya läget. Se 3-1_grindvakten.py."""
+        self.on_rerun = update
 
     def hint(self, text):
         """Ett tips. Tipsen visas ett i taget efter misslyckade försök."""

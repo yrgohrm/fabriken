@@ -24,14 +24,22 @@ for i, x in enumerate((1, 10), start=1):
 expect = [True, True]
 
 
+def update():
+    for i in range(2):
+        expect[i] = buttons[i]._pressed and gates[i]._closed
+
+
 def situation(*pairs):
     """Ett par (knapp intryckt, grind stängd) för varje press."""
     def setup():
         for i, (pressed, closed) in enumerate(pairs):
             buttons[i]._set_pressed(pressed)
             gates[i]._set_closed(closed)
-            expect[i] = pressed and closed
+        update()
     return setup
+
+
+level.rerun_on_click(update)
 
 
 level.scenario("Båda får starta", situation((True, True), (True, True)))

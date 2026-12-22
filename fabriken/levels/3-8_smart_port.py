@@ -20,13 +20,21 @@ lamp = level.add(Lamp("blocked_lamp", 13, 5, color="red", label="Hinder"))
 expect = {"open": True, "lamp": False}
 
 
+def update():
+    is_open = door._is_open()  # läget när programmet startar
+    expect["open"] = not is_open or obstacle._blocked
+    expect["lamp"] = is_open and obstacle._blocked
+
+
 def situation(is_open, blocked):
     def setup():
         door._pos = 1.0 if is_open else 0.0
         obstacle._set_blocked(blocked)
-        expect["open"] = not is_open or blocked
-        expect["lamp"] = is_open and blocked
+        update()
     return setup
+
+
+level.rerun_on_click(update)
 
 
 level.scenario("Porten är stängd", situation(False, False))

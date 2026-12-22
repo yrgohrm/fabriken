@@ -22,6 +22,7 @@ En nivå är en vanlig Python-fil. Det enklaste sättet att göra en egen är at
 | Misslyckanden | Testfallet misslyckas direkt. | `level.fail_if("Tanken svämmade över!", lambda: tank.has_overflowed)` |
 | Testsekvens | Båda lägena: operatör + kontroller över tid. | `seq.press(...)`, `seq.check(...)`, `seq.always(...)` |
 | Tips | Visas ett i taget efter misslyckade försök. | `level.hint("Använd if och else.")` |
+| Omkörning vid klick | För nivåer med knappar eller grindar där programmet körs en gång. Programmet körs igen när man klickar. `update()` räknar ut vad som är rätt i det nya läget. | `level.rerun_on_click(update)`, se `3-1_grindvakten.py` |
 | Rekord | Valfritt: ett värde att tävla om, t.ex. tid. Läses av när ett visst testfall är klart. | `level.score("Tid", "s", lambda: watch.time, scenario="Snabbt")` |
 
 Komponenterna finns i [`fabriken/components.py`](fabriken/components.py) och listas i [README.md](README.md#komponenter).

@@ -151,7 +151,9 @@ class Effects:
                     self.sounds.play("click")
                 (self._pressed.add if down else self._pressed.discard)(c)
         if sim.state != self._state:
-            if not quiet and sim.state == COMPLETED:
+            if sim.state == COMPLETED and sim.trigger is not None:
+                pass  # inget firande varje gång programmet körs om efter ett klick
+            elif not quiet and sim.state == COMPLETED:
                 self.confetti()
                 self.sounds.play("win")
             elif not quiet and sim.state == FAILED:

@@ -3,14 +3,17 @@
 import os
 import random
 import sys
+import threading
 
 from . import __version__, progress, quicktest
 from .engine import COMPLETED, Simulation
 from .errors import FabrikenFel, safe_print
 from .level import compute_stars, load_level
 from .plc import WATCHDOG, Plc, check_scan_function
+from .rerun import Rerunner
 
 _handle = None
+_rerunner = None  # kör om programmet vid klick (se rerun.py)
 
 
 class LevelHandle:
@@ -122,7 +125,11 @@ def start_level(name):
 
     Först körs ett snabbtest där programmet provas mot alla nivåns testfall. Sedan visas
     ett av testfallen i fönstret – det första som misslyckades, annars ett slumpvis valt."""
-    global _handle
+    global _handle, _rerunner
+    if _rerunner is not None and _rerunner.thread is threading.current_thread() and not _rerunner.started:
+        _rerunner.started = True  # programmet körs om efter ett klick – fönstret är redan öppet
+        _handle = LevelHandle(_rerunner.sim)
+        return _handle
     if _handle is not None:
         raise FabrikenFel("start_level() får bara anropas en gång per program.")
     level = load_level(name)
@@ -141,7 +148,10 @@ def start_level(name):
     sim = _new_sim(level, *_prepare(level))
     from .app import App
 
-    App(sim).start()
+    script = _script_path()
+    if level.on_rerun is not None and script:
+        _rerunner = Rerunner(sim, script)
+    App(sim, _rerunner).start()
     _handle = LevelHandle(sim)
     return _handle
 

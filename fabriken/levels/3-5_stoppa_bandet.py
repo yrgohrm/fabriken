@@ -20,12 +20,19 @@ lamp = level.add(Lamp("warning_lamp", 14, 10, color="orange", label="Varning"))
 expect = {"run": True}
 
 
+def update():
+    expect["run"] = gate._closed and not stop._pressed
+
+
 def situation(pressed, closed):
     def setup():
         stop._set_pressed(pressed)
         gate._set_closed(closed)
-        expect["run"] = closed and not pressed
+        update()
     return setup
+
+
+level.rerun_on_click(update)
 
 
 level.scenario("Allt klart", situation(False, True))
