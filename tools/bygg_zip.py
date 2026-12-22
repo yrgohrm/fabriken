@@ -33,7 +33,8 @@ def main():
         shutil.copy(ROOT / "LAS_MIG.txt", target)
         shutil.copytree(ROOT / "uppgifter", target / "uppgifter",
                         ignore=shutil.ignore_patterns("__pycache__"))
-        archive = shutil.make_archive(str(dist / name), "zip", tmp, name)
+        # Ingen mapp överst i zip-filen: "Extrahera alla" i Windows skapar redan en med samma namn
+        archive = shutil.make_archive(str(dist / name), "zip", target)
     print(f"Klar: {archive}")
 
 

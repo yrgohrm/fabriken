@@ -548,6 +548,56 @@ def test_files_have_same_names_everywhere():
     assert names["fabriken/levels"] == names["uppgifter"] == names["losningar"]
 
 
+@pytest.mark.parametrize("area, shrinks", [
+    ((1920, 1032), False), ((1280, 672), False), ((1366, 720), False),  # 100 %, 1920 med 150 %, 1366 med 100 %
+    ((1093, 566), True), ((1009, 552), True),
+])
+def test_window_fits_the_screen(area, shrinks):
+    from fabriken.window import FRAME, fit
+
+    scale = fit((1120, 640), area)
+    assert (scale < 1) == shrinks
+    if shrinks:
+        assert 1120 * scale + FRAME[0] <= area[0] + 1 and 640 * scale + FRAME[1] <= area[1] + 1
+
+
+def test_clicks_hit_the_right_component_in_a_shrunk_window(monkeypatch):
+    monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
+    monkeypatch.setenv("SDL_VIDEO_WINDOW_POS", "")
+    import pygame
+
+    from fabriken.app import App
+    from fabriken.render import TILE
+    from fabriken.window import Window
+
+    pygame.init()
+    try:
+        window = Window((1120, 640), area=(0, 0, 1009, 552))
+        assert pygame.display.get_surface().get_width() < 1000 and window.canvas.get_size() == (1120, 640)
+        window.flip()
+        sim = Simulation(load_level("3-1"))
+        gate = sim.level.component("gate")
+        x, y, w, h = gate.tiles()
+        on_screen = [round((v + d / 2) * TILE * window.scale) for v, d in ((x, w), (y, h))]
+        closed = gate._closed
+        App(sim)._mouse_down(window.to_canvas(on_screen))
+        assert gate._closed != closed
+    finally:
+        pygame.quit()
+
+
+def test_gate_can_be_clicked_on_both_sides_of_its_line():
+    from fabriken.app import App
+    from fabriken.render import TILE
+
+    sim = Simulation(load_level("3-1"))
+    gate = sim.level.component("gate")
+    for dy in (-4, 0, 4, 30):
+        closed = gate._closed
+        App(sim)._mouse_down(((gate.x + 1) * TILE, gate.y * TILE + dy))
+        assert gate._closed != closed, dy
+
+
 def test_installer_explains_when_zip_is_not_unpacked(tmp_path):
     script = tmp_path / "installera_fabriken.py"
     script.write_text((ROOT / "installera_fabriken.py").read_text(encoding="utf-8"), encoding="utf-8")

@@ -59,18 +59,20 @@ class App:
             import pygame
 
             from .render import WINDOW_SIZE, Renderer
+            from .window import Window
 
             pygame.init()
             lv = self.sim.level
             pygame.display.set_caption(f"Fabriken – Nivå {lv.id}: {lv.title}")
-            screen = pygame.display.set_mode(WINDOW_SIZE)
-            renderer = Renderer(screen)
+            window = Window(WINDOW_SIZE)
+            renderer = Renderer(window.canvas)
+            renderer.mouse = window.mouse
             from .effects import Effects
 
             renderer.effects = Effects(sound=not self.headless)
             self.renderer = renderer
             renderer.draw(self.sim, 0)
-            pygame.display.flip()
+            window.flip()
         except Exception as e:  # pragma: no cover - visas för eleven
             self.error = e
             self.sim.close()
@@ -78,7 +80,7 @@ class App:
             return
         self.ready.set()
         try:
-            self._loop(pygame, screen, renderer)
+            self._loop(pygame, window, renderer)
         except Exception:
             safe_print("Ett internt fel uppstod i Fabriken:")
             traceback.print_exc()
@@ -88,7 +90,8 @@ class App:
             if self.sim.plc is not None and self.sim.plc.stuck:
                 os._exit(0)  # elevens scan kommer aldrig att bli klar – avsluta hela programmet
 
-    def _loop(self, pygame, screen, renderer):
+    def _loop(self, pygame, window, renderer):
+        screen = window.canvas
         clock = pygame.time.Clock()
         ended_at = None
         shot_taken = False
@@ -100,9 +103,9 @@ class App:
                 if event.type == pygame.QUIT:
                     quit_requested = True
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                    self._mouse_down(event.pos)
+                    self._mouse_down(window.to_canvas(event.pos))
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 3:
-                    self._lock_button(event.pos)
+                    self._lock_button(window.to_canvas(event.pos))
                 elif event.type == pygame.KEYDOWN and event.key == pygame.K_m:
                     renderer.effects.toggle_mute()
                 elif event.type == pygame.KEYDOWN and sim.plc is not None:
@@ -119,7 +122,7 @@ class App:
             renderer.click_reruns = self.rerunner is not None
             renderer.speed = self.speeds[self.speed_index]
             renderer.draw(sim, real_dt)
-            pygame.display.flip()
+            window.flip()
 
             if self.screenshot and not shot_taken and 0 <= self.screenshot_at <= sim.time:
                 pygame.image.save(screen, self.screenshot)
@@ -215,6 +218,8 @@ class App:
         for c in self.sim.level.components:
             if isinstance(c, (Button, Gate, Switch, ObstacleSensor)):
                 x, y, w, h = c.tiles()
+                if isinstance(c, Gate):  # grinden ritas på rutans överkant och ska gå att träffa från båda håll
+                    y, h = y - 0.5, h + 0.5
                 if x <= tx < x + w and y <= ty < y + h:
                     if isinstance(c, Gate):
                         c._set_closed(not c._closed)

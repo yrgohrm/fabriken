@@ -31,6 +31,7 @@ def show_map():
 
     from .render import (ACCENT, BAD, GOOD, MUTED, PANEL_BG, SOFT, STAR, TEXT, WINDOW_SIZE, Fonts,
                          draw_stars, text, wrap)
+    from .window import Window
 
     levels = _collect()
     data = progress.load()
@@ -47,7 +48,8 @@ def show_map():
         os.environ["SDL_VIDEODRIVER"] = "dummy"
     pygame.init()
     pygame.display.set_caption("Fabriken – nivåkarta")
-    screen = pygame.display.set_mode(WINDOW_SIZE)
+    window = Window(WINDOW_SIZE)
+    screen = window.canvas
     f = Fonts()
     clock = pygame.time.Clock()
     # En rad per kurspass, nivåerna bredvid varandra
@@ -72,10 +74,11 @@ def show_map():
             if e.type == pygame.QUIT:
                 running = False
             elif e.type == pygame.MOUSEBUTTONDOWN and e.button == 1:
+                pos = window.to_canvas(e.pos)
                 for rect, lv, path in cards:
-                    if rect.collidepoint(e.pos):
+                    if rect.collidepoint(pos):
                         safe_print(f"Nivå {lv.id}: öppna filen uppgifter/{path.name} i Thonny och tryck F5.")
-        mouse = pygame.mouse.get_pos()
+        mouse = window.mouse()
         screen.fill((34, 37, 43))
         text(screen, f"FABRIKEN  v{__version__}", f.tiny, MUTED, (30, 22))
         text(screen, "Nivåkarta", f.title, TEXT, (30, 40))
@@ -114,7 +117,7 @@ def show_map():
         if hovered:
             footer = f"{hovered[0].title}:  öppna  uppgifter/{hovered[1].name}  i Thonny och tryck F5."
         text(screen, footer, f.text, SOFT, (WINDOW_SIZE[0] // 2, WINDOW_SIZE[1] - 24), "center")
-        pygame.display.flip()
+        window.flip()
         clock.tick(30)
         frames += 1
         if shot and frames == 3:

@@ -24,7 +24,7 @@ level.conveyor.stop()
 | `mallar/`, `EGNA_NIVAER.md` | Mallar och guide för lärarens egna nivåer |
 | `installera_fabriken.py`, `LAS_MIG.txt` | Följer med i zip-filen. Eleven öppnar skriptet i Thonny och trycker F5; det installerar Fabriken och pygame-ce i den Python som Thonny använder |
 
-## Nivåer (version 0.11)
+## Nivåer (version 0.12)
 
 | Nivå | Namn | Pass | Begrepp | Testfall |
 |---|---|---|---|---|

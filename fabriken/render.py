@@ -139,6 +139,7 @@ class Renderer:
         self.f = Fonts()
         self.overlay = pygame.Surface(WINDOW_SIZE, pygame.SRCALPHA)
         self.t = 0.0  # verklig tid för animationer
+        self.mouse = pygame.mouse.get_pos  # musens läge på ritytan, byts av fönstret om det är krympt
         self.effects = None  # partiklar och ljud (effects.py), sätts av fönstret
         self.paused = False
         self.speed = 1.0
@@ -925,7 +926,7 @@ def _plc_box(self, sim):
     labels = (("pause", "KÖR" if self.paused else "PAUS"), ("step", "STEGA"),
               ("speed", {1.0: "FART 1×", 0.25: "FART ¼×"}.get(self.speed, "1 SCAN/S")))
     self.controls = {}
-    mouse = pygame.mouse.get_pos()
+    mouse = self.mouse()
     for i, (name, label) in enumerate(labels):
         b = pygame.Rect(x + i * (bw + 6), controls_top + 10, bw, 28)
         hover = b.collidepoint(mouse)
