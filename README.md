@@ -22,6 +22,7 @@ level.conveyor.stop()
 | `tests/` | Automatiska tester |
 | `tools/bygg_zip.py` | Bygger zip-filen till lärplattformen |
 | `mallar/`, `EGNA_NIVAER.md` | Mallar och guide för lärarens egna nivåer |
+| `LICENSE` | GNU GPL version 3 (följer med i zip-filen som `LICENSE.txt`) |
 | `installera_fabriken.py`, `LAS_MIG.txt` | Följer med i zip-filen. Eleven öppnar skriptet i Thonny och trycker F5; det installerar Fabriken och pygame-ce i den Python som Thonny använder |
 
 ## Nivåer (version 0.12)
@@ -221,3 +222,11 @@ I scanläget (`plc.py`) körs elevens `scan` i huvudtråden – så att Thonnys 
 Snabbtestet (`quicktest.py`) startar elevens program igen i en ny process per testfall med `FABRIKEN_TESTMODE=1`. Där körs simuleringen utan fönster så fort det går; efter varje väntan i elevens program pausar simuleringen tills programmet kommit fram till nästa väntan, så att resultatet blir detsamma som i fönstret. `time.sleep()` byts ut mot simulerad tid i testprocessen.
 
 Fabriksfönstret körs i en egen tråd. Elevens program körs i huvudtråden, uppifrån och ner, och kommandon som `wait(3)` blockerar tills simuleringen har gått 3 sekunder. Simuleringen (`engine.py`) och komponenterna (`components.py`) vet inget om grafik – allt ritande finns i `render.py`. Därför kan testerna köra simuleringen utan fönster.
+
+## Licens
+
+Copyright (C) 2026 Hampus Ram
+
+Fabriken är fri programvara: du får sprida och ändra den enligt villkoren i GNU General Public License version 3, som den publicerats av Free Software Foundation. Programmet sprids i hopp om att det ska vara användbart, men UTAN NÅGON GARANTI. Hela licenstexten finns i [LICENSE](LICENSE).
+
+Fabriken använder [pygame-ce](https://github.com/pygame-community/pygame-ce), som har licensen LGPL (version 2 eller senare) och går att kombinera med GPL v3. pygame-ce följer inte med i zip-filen, utan hämtas från PyPI vid installationen. Den som bygger ett paket där pygame-ce ingår, t.ex. en exe-fil, måste också följa licenserna för pygame-ce och de bibliotek som följer med det (bland annat SDL).

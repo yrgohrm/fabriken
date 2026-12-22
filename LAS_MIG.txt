@@ -21,3 +21,6 @@
    Lämna in filen som skapas.
 
 Mer hjälp finns i installationsguiden i lärplattformen.
+
+Fabriken är fri programvara: Copyright (C) 2026 Hampus Ram,
+licens GNU GPL version 3, utan garanti. Se LICENSE.txt.

@@ -3,7 +3,8 @@
 Kör från mappen fabriken:   python tools/bygg_zip.py
 Resultat:                   dist/Fabriken-<version>.zip
 
-Zip-filen innehåller installera_fabriken.py, LAS_MIG.txt, uppgifter/ och paket/ (Fabriken som wheel-fil).
+Zip-filen innehåller installera_fabriken.py, LAS_MIG.txt, LICENSE.txt, uppgifter/ och
+paket/ (Fabriken som wheel-fil).
 Lösningarna (losningar/) följer INTE med.
 """
 
@@ -31,6 +32,7 @@ def main():
                         "-w", str(target / "paket")], check=True)
         shutil.copy(ROOT / "installera_fabriken.py", target)
         shutil.copy(ROOT / "LAS_MIG.txt", target)
+        shutil.copy(ROOT / "LICENSE", target / "LICENSE.txt")  # .txt så att den öppnas med dubbelklick i Windows
         shutil.copytree(ROOT / "uppgifter", target / "uppgifter",
                         ignore=shutil.ignore_patterns("__pycache__"))
         # Ingen mapp överst i zip-filen: "Extrahera alla" i Windows skapar redan en med samma namn
