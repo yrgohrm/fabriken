@@ -225,7 +225,7 @@ Fabriksfönstret körs i en egen tråd. Elevens program körs i huvudtråden, up
 
 ## Licens
 
-Copyright (C) 2026 Hampus Ram
+Copyright (C) 2026 Yrgo, högre yrkesutbildning Göteborg
 
 Fabriken är fri programvara: du får sprida och ändra den enligt villkoren i GNU General Public License version 3, som den publicerats av Free Software Foundation. Programmet sprids i hopp om att det ska vara användbart, men UTAN NÅGON GARANTI. Hela licenstexten finns i [LICENSE](LICENSE).
 

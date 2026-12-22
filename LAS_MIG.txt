@@ -22,5 +22,5 @@
 
 Mer hjälp finns i installationsguiden i lärplattformen.
 
-Fabriken är fri programvara: Copyright (C) 2026 Hampus Ram,
+Fabriken är fri programvara: Copyright (C) 2026 Yrgo, högre yrkesutbildning Göteborg,
 licens GNU GPL version 3, utan garanti. Se LICENSE.txt.
