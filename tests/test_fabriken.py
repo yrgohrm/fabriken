@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -596,6 +597,19 @@ def test_gate_can_be_clicked_on_both_sides_of_its_line():
         closed = gate._closed
         App(sim)._mouse_down(((gate.x + 1) * TILE, gate.y * TILE + dy))
         assert gate._closed != closed, dy
+
+
+@pytest.mark.parametrize("path", sorted((ROOT / "uppgifter").glob("[1-8PS]-*.py")), ids=lambda p: p.stem)
+def test_exercise_lists_its_commands(path):
+    """Varje startfil har avsnittet "Kommandon du behöver", och kommandona i det finns på nivån."""
+    comments = "\n".join(r for r in path.read_text(encoding="utf-8").splitlines() if r.startswith("#"))
+    assert re.search(r"^# Kommandon (du|ni) behöver", comments, re.M)
+    level = load_level(path.stem.split("_")[0])
+    section = re.split(r"^# Kommandon (?:du|ni) behöver", comments, flags=re.M)[1].split("\n#\n")[0]
+    for name, attr in re.findall(r"\blevel\.(\w+)(?:\.(\w+))?", section):
+        if name != "time":
+            component = level.component(name)
+            assert component is not None and (not attr or hasattr(component, attr)), f"{name}.{attr}"
 
 
 def test_installer_explains_when_zip_is_not_unpacked(tmp_path):

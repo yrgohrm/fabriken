@@ -7,6 +7,12 @@
 #   2. Ett körfel:     programmet startar men kraschar.
 #   3. Ett logikfel:   programmet kör klart men gör fel sak.
 #
+# Kommandon du behöver:
+#   tanks[i].level           antal liter i tank nummer i i listan
+#   lamps[i].on()            tänder lampa nummer i i listan
+#   range(a, b)              ger talen från a till och med b - 1
+#   print(x)                 skriver ut x här i Thonny
+#
 # Läs felmeddelandet noga varje gång – vilken rad pekar det på?
 # Skriv gärna ut i och tanks[i].level med print() i loopen.
 

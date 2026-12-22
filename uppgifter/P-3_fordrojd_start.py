@@ -4,9 +4,11 @@
 # vid bandet). Sedan startar bandet och lampan släcks.
 # stop_button stoppar allt – även under varningen.
 #
+# Kommandon du behöver:
 #   io.start_button, io.stop_button    (ingångar)
 #   io.warning_lamp = ..., io.conveyor = ...   (utgångar)
 #   io.time                            sekunder sedan start (t.ex. 12.35)
+#   mem.namn                           ditt eget minne – finns kvar till nästa scan (börjar som False)
 #
 # Extra: lampan blinkar under varningen.
 #

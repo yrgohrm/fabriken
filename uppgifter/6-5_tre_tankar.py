@@ -10,9 +10,12 @@
 #   - Skriv ut värden med print() om du är osäker på vad som händer.
 #   - Rätta ett fel i taget och kör igen.
 #
-# Komponenter: level.tank_1, level.tank_2, level.tank_3
-#              level.pump_1, level.pump_2, level.pump_3
-#              level.average_display
+# Kommandon du behöver (samma för tank_2, tank_3, pump_2 och pump_3):
+#   level.tank_1.level               antal liter i tanken
+#   level.pump_1.start()  .stop()
+#   level.pump_1.is_running          True om pumpen går
+#   level.average_display.show(x)    visar värdet x på displayen
+#   print(x)                         skriver ut x här i Thonny
 #
 # Extra: average_display visar medelnivån i de tre tankarna.
 #        Tips: lägg de tre nivåerna i en lista. Använd sum() och len().

@@ -6,6 +6,7 @@
 #   2. din scan(io, mem) körs
 #   3. utgångarna i io skrivs ut     (band, lampor)
 #
+# Kommandon du behöver:
 #   io.start_button      True medan knappen hålls in (ingång, I0.0)
 #   io.stop_button       True medan knappen hålls in (ingång, I0.1)
 #   io.conveyor = ...    True = bandet går          (utgång, Q0.1)
