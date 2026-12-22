@@ -25,6 +25,8 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         target = Path(tmp) / name
         (target / "paket").mkdir(parents=True)
+        # Gamla byggfiler kan innehålla nivåer som bytt namn – de ska inte följa med
+        shutil.rmtree(ROOT / "build", ignore_errors=True)
         subprocess.run([sys.executable, "-m", "pip", "wheel", str(ROOT), "--no-deps", "-q",
                         "-w", str(target / "paket")], check=True)
         shutil.copy(ROOT / "installera.bat", target)

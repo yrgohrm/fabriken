@@ -15,4 +15,4 @@ def scan(io, mem):
     io.counter_display = mem.count
 
 
-run_plc("5-2", scan)
+run_plc("P-2", scan)

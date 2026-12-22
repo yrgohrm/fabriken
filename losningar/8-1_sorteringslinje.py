@@ -1,46 +1,38 @@
-from fabriken import run_plc
+from fabriken import start_level, wait
+
+level = start_level("8-1")
 
 
-def new_box(sensor_now, name, mem):
-    """Positiv flank: True första scanningen som givaren ser en låda."""
-    before = mem.before.get(name, False)
-    mem.before[name] = sensor_now
-    return sensor_now and not before
+def sort_box(camera, pusher, color):
+    """Knuffar ner lådan om kameran ser rätt färg."""
+    if camera.color == color:
+        pusher.push()
 
 
-def scan(io, mem):
-    if not mem.started:
-        mem.started = True
-        mem.before = {}
-        mem.queue = []  # färger mellan kameran och röda kolven
-        mem.queue_blue = []  # färger mellan röda och blå kolven
-        mem.count = 0
-
-    # Start/stopp med självhållning
-    mem.running = (io.start_button or mem.running) and not io.stop_button
-    io.conveyor = mem.running
-    io.lamp_running = mem.running
-
-    io.pusher_red = False
-    io.pusher_blue = False
-
-    if new_box(io.camera, "camera", mem):
-        mem.queue.append(io.camera_color)
-        mem.count = mem.count + 1
-
-    if new_box(io.sensor_red, "red", mem) and mem.queue:
-        color = mem.queue.pop(0)
-        if color == "red":
-            io.pusher_red = True
-        else:
-            mem.queue_blue.append(color)
-
-    if new_box(io.sensor_blue, "blue", mem) and mem.queue_blue:
-        color = mem.queue_blue.pop(0)
-        if color == "blue":
-            io.pusher_blue = True
-
-    io.sorted_display = mem.count
+def count_boxes():
+    """Hur många lådor som ligger i behållarna sammanlagt."""
+    total = 0
+    for box_bin in [level.red_bin, level.blue_bin, level.other_bin]:
+        total = total + box_bin.count
+    return total
 
 
-run_plc("8-1", scan)
+running = False
+
+while True:
+    if level.start_button.is_pressed:
+        running = True
+    if level.stop_button.is_pressed:
+        running = False
+
+    if running:
+        level.conveyor.start()
+        level.lamp_running.on()
+        sort_box(level.camera_red, level.pusher_red, "red")
+        sort_box(level.camera_blue, level.pusher_blue, "blue")
+    else:
+        level.conveyor.stop()
+        level.lamp_running.off()
+
+    level.sorted_display.show(count_boxes())
+    wait(0.05)

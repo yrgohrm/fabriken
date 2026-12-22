@@ -1,4 +1,4 @@
-"""Nivå 5-2: Räkna lådor med flank. Begrepp: positiv flank och räknare."""
+"""Nivå P-2: Räkna lådor med flank. Begrepp: positiv flank och räknare."""
 from fabriken.components import Bin, BoxFeeder, Button, Conveyor, Display, PhotoSensor
 from fabriken.level import Level
 from fabriken.sequence import TestSequence
@@ -6,7 +6,7 @@ from fabriken.sequence import TestSequence
 COUNT = 6
 
 level = Level(
-    id="5-2",
+    id="P-2",
     title="Räkna lådor med flank",
     mode="plc",
     description=(

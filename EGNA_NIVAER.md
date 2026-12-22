@@ -7,8 +7,9 @@ En nivå är en vanlig Python-fil. Det enklaste sättet att göra en egen är at
 
 - Filnamnet ska vara `<id>_<namn>.py`, t.ex. `3-5_nodstopp.py`, och id:t ska vara samma som i `Level(id="3-5", ...)`.
 - Id som börjar med en siffra hamnar i det passet på nivåkartan. Andra id (t.ex. `X-1`) hamnar under "Övrigt".
-- Skriptnivå (pass 1–4): utgå från [`mallar/X-1_min_skriptniva.py`](mallar/X-1_min_skriptniva.py).
-- PLC-nivå (pass 5–8): utgå från [`mallar/X-2_min_plcniva.py`](mallar/X-2_min_plcniva.py). Lämna rutorna x ≥ 12 tomma, för där ritas PLC:n.
+- Vanlig nivå (alla pass): utgå från [`mallar/X-1_min_skriptniva.py`](mallar/X-1_min_skriptniva.py).
+- Nivå som pågår en viss tid, med en operatör som trycker på knappar: se `fabriken/levels/7-3_garageport.py`.
+- PLC-nivå (frivilligt extramaterial): utgå från [`mallar/X-2_min_plcniva.py`](mallar/X-2_min_plcniva.py). Lämna rutorna x ≥ 12 tomma, för där ritas PLC:n.
 
 ## 2. Delarna i en nivå
 
@@ -18,7 +19,7 @@ En nivå är en vanlig Python-fil. Det enklaste sättet att göra en egen är at
 | Testfall | Varje testfall körs i snabbtestet. `setup()` ställer in startläget. `stars=2` = kantfall. | `level.scenario("Precis 500 liter", setup, stars=2)` |
 | Mål | Skriptläget: alla mål ska vara uppfyllda i 1,5 s. `optional=True` = extrauppgift (⭐⭐⭐). | `level.goal("Lampan lyser", lambda: lamp.is_on)` |
 | Misslyckanden | Testfallet misslyckas direkt. | `level.fail_if("Tanken svämmade över!", lambda: tank.has_overflowed)` |
-| Testsekvens | Scanläget: operatör + kontroller över tid. | `seq.press(...)`, `seq.check(...)`, `seq.always(...)` |
+| Testsekvens | Båda lägena: operatör + kontroller över tid. | `seq.press(...)`, `seq.check(...)`, `seq.always(...)` |
 | Tips | Visas ett i taget efter misslyckade försök. | `level.hint("Använd if och else.")` |
 | Rekord | Valfritt: ett värde att tävla om, t.ex. tid. Läses av när ett visst testfall är klart. | `level.score("Tid", "s", lambda: watch.time, scenario="Snabbt")` |
 

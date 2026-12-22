@@ -35,6 +35,7 @@ class Simulation:
         self.closed = False
         self.sim_thread = None  # sätts av fönstret
         self.student_blocked = False  # True medan elevens program väntar i wait() o.d.
+        self.student_waits = threading.Event()  # signalerar till snabbtestet att programmet börjat vänta
         self.student_error = None
         self.test_results = None  # snabbtestets resultat (visas i panelen)
         self.record = None  # rekord från snabbtestet (se Level.score)
@@ -42,6 +43,8 @@ class Simulation:
         self.hints = []  # tips som visas i panelen
         self.plc = None  # sätts av run_plc() i scanläget
         self.sequence = next((c for c in level.components if isinstance(c, TestSequence)), None)
+        self._polls = 0  # hur många gånger programmet läst eller styrt något sedan senaste väntan
+        self.busy_loop = False  # True om programmet har en loop utan wait()
         self._hold = 0.0
         self._waiters = []
         self._lock = threading.Lock()
@@ -137,6 +140,7 @@ class Simulation:
             "has_extras": any(g.optional for g in self.level.goals)
             or (self.sequence is not None and self.sequence.has_extras()),
             "error": self.student_error,
+            "busy_loop": self.busy_loop,
         }
 
     # ------------------------------------------------------------ väntan (anropas från elevens tråd)
@@ -145,6 +149,9 @@ class Simulation:
             return
         if self.closed:
             raise SystemExit("Fabriksfönstret stängdes – programmet avslutas.")
+        self._polls += 1
+        if self._polls > 1000:
+            self.busy_loop = True
         _sleep(0)  # låt fönstret hinna rita även om eleven har en snabb loop
 
     def wait_until(self, predicate, timeout=None):
@@ -160,7 +167,9 @@ class Simulation:
         waiter = _Waiter(cond)
         with self._lock:
             self._waiters.append(waiter)
+        self._polls = 0
         self.student_blocked = True
+        self.student_waits.set()
         try:
             while not waiter.event.wait(0.05):
                 self.check_alive()
@@ -182,6 +191,7 @@ class Simulation:
             for w in list(self._waiters):
                 if _safe_check(w.predicate):
                     self.student_blocked = False
+                    self.student_waits.clear()
                     w.event.set()
                     self._waiters.remove(w)
                     woke = True

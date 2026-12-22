@@ -6,11 +6,11 @@ from fabriken.sequence import TestSequence
 level = Level(
     id="8-3",
     title="Hiss med tre våningar",
-    mode="plc",
     time_limit=60,
     description=(
         "Projekt. Ett tryck på call_1, call_2 eller call_3 ska skicka hissen till den våningen. Motorn: "
-        "elevator_up / elevator_down. at_floor_N är True när korgen står vid våning N – stanna där och "
+        "elevator.move_up() / move_down() / stop(). elevator.floor är våningen korgen står vid (None mellan "
+        "våningarna) – stanna där och "
         "stå still minst 1 sekund (dörrarna). Anrop som görs medan hissen åker ska inte glömmas bort.\n\n"
         "Extra: floor_display visar vilken våning hissen senast var vid.\n\n"
         "Rekord: hur snabbt klarar hissen testfallet \"Tre anrop på en gång\"?"
@@ -27,7 +27,6 @@ seq = level.add(TestSequence())
 watch = level.add(Stopwatch(lambda: all(f in elevator._visits for f in (1, 2, 3))))
 last = {"floor": 1}
 
-level.fail_if("Motorn fick köra åt båda hållen samtidigt!", lambda: elevator._both)
 level.fail_if("Hissen körde förbi översta eller nedersta våningen!", lambda: elevator._overrun)
 
 
@@ -48,7 +47,7 @@ def display_ok():
 
 def common():
     last["floor"] = 1
-    seq.always("floor_display visar senaste våningen", display_ok, start=0.3, grace=0.3, optional=True)
+    seq.always("floor_display visar senaste våningen", display_ok, start=0.35, grace=0.35, optional=True)
 
 
 def trips():
@@ -93,7 +92,7 @@ level.scenario("Anrop medan hissen åker", call_while_moving, stars=2)
 level.score("Tid för tre anrop", "s", lambda: watch.time - 1.0, scenario="Tre anrop på en gång")
 
 level.hint("Rita tillståndsdiagrammet: STÅR STILL, ÅKER UPP, ÅKER NER. Vad gör att hissen byter tillstånd?")
-level.hint("Spara anropen i en lista: mem.calls = [] första scanningen, och mem.calls.append(k) när call_k trycks "
+level.hint("Spara anropen i en lista: calls = [] före loopen, och calls.append(k) när call_k trycks "
            "(om k inte redan finns i listan).")
-level.hint("Framme: ta bort våningen ur listan och spara mem.wait_until = io.time + 1. Åk inte vidare förrän tiden gått.")
-level.hint("Målet är mem.calls[0]. Jämför med våningen hissen senast var vid (spara den i mem) för att välja riktning.")
+level.hint("Framme: ta bort våningen ur listan och spara wait_until = level.time + 1. Åk inte vidare förrän tiden gått.")
+level.hint("Målet är calls[0]. Jämför med våningen hissen senast var vid (spara den i en variabel) för att välja riktning.")

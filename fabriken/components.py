@@ -475,7 +475,7 @@ class Tank(Component):
 
 class Pump(Component):
     kind = "Pump"
-    _commands = ("start()", "stop()", "is_running", "flow")
+    _commands = ("start()", "stop()", "is_running", "has_flow", "flow")
 
     def __init__(self, name, x, y, tank, flow=600):
         """``flow`` är pumpens flöde i liter per minut."""
@@ -521,6 +521,17 @@ class Pump(Component):
     def _turning(self):
         """True om pumpen verkligen går (startad och inte trasig)."""
         return self._running and not self._broken
+
+    @property
+    def has_flow(self):
+        """True om det verkligen kommer vatten ur pumpen (flödesvakt). En trasig pump kan vara
+        startad (is_running är True) utan att ha något flöde."""
+        self._alive()
+        return self._turning()
+
+    @has_flow.setter
+    def has_flow(self, value):
+        self._read_only("has_flow", "Flödesvakten känner själv av om pumpen ger vatten.")
 
     def update(self, dt):
         if self._turning():
@@ -1030,7 +1041,7 @@ class Door(Component):
     ``<namn>_is_open``, ``<namn>_is_closed`` (ingångar)."""
 
     kind = "Port"
-    _commands = ()
+    _commands = ("move_up()", "move_down()", "stop()", "is_open", "is_closed")
 
     def __init__(self, name, x, y, w=4, open_time=4.0, position=0.0, label=None):
         super().__init__(name, x, y, label)
@@ -1045,6 +1056,45 @@ class Door(Component):
         self._max_strain = 0.0
         self._crushed = False  # porten stängde på ett hinder
         self._obstacle = None
+
+    # ----- eleven styr porten med move_up(), move_down() och stop() -----
+    def move_up(self):
+        """Kör porten uppåt tills stop() anropas."""
+        self._alive()
+        self._set_down(False)
+        self._set_up(True)
+
+    def move_down(self):
+        """Kör porten nedåt tills stop() anropas."""
+        self._alive()
+        self._set_up(False)
+        self._set_down(True)
+
+    def stop(self):
+        """Stoppa motorn."""
+        self._alive()
+        self._set_up(False)
+        self._set_down(False)
+
+    @property
+    def is_open(self):
+        """True när porten är helt öppen (ändlägesgivare)."""
+        self._alive()
+        return self._is_open()
+
+    @is_open.setter
+    def is_open(self, value):
+        self._read_only("is_open", f"Använd {self.name}.move_up().")
+
+    @property
+    def is_closed(self):
+        """True när porten är helt stängd (ändlägesgivare)."""
+        self._alive()
+        return self._is_closed()
+
+    @is_closed.setter
+    def is_closed(self, value):
+        self._read_only("is_closed", f"Använd {self.name}.move_down().")
 
     def _is_open(self):
         return self._pos >= 0.999
@@ -1177,7 +1227,7 @@ class Elevator(Component):
     ``at_floor_1`` … ``at_floor_N`` (True när hisskorgen står vid våningen, ingångar)."""
 
     kind = "Hiss"
-    _commands = ()
+    _commands = ("move_up()", "move_down()", "stop()", "floor")
     WINDOW = 0.04  # hur nära en våning korgen måste vara för att givaren ska ge True (i våningar)
 
     def __init__(self, name, x, y, floors=3, floor_h=4, speed=0.5, floor=1):
@@ -1193,6 +1243,35 @@ class Elevator(Component):
         self._visits = []  # våningar där hissen har stannat (minst 0,5 s)
         self._still = 0.0
         self._moved = False
+
+    # ----- eleven styr hissen med move_up(), move_down() och stop() -----
+    def move_up(self):
+        """Kör hissen uppåt tills stop() anropas."""
+        self._alive()
+        self._set_down(False)
+        self._set_up(True)
+
+    def move_down(self):
+        """Kör hissen nedåt tills stop() anropas."""
+        self._alive()
+        self._set_up(False)
+        self._set_down(True)
+
+    def stop(self):
+        """Stoppa motorn."""
+        self._alive()
+        self._set_up(False)
+        self._set_down(False)
+
+    @property
+    def floor(self):
+        """Våningen hisskorgen står vid (1, 2, 3 …), eller None mellan två våningar."""
+        self._alive()
+        return self._floor()
+
+    @floor.setter
+    def floor(self, value):
+        self._read_only("floor", f"Använd {self.name}.move_up() och {self.name}.move_down().")
 
     def _floor(self):
         """Våningen korgen står vid (1, 2, …) eller None mellan våningarna."""

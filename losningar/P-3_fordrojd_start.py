@@ -21,4 +21,4 @@ def scan(io, mem):
     io.conveyor = mem.running
 
 
-run_plc("5-3", scan)
+run_plc("P-3", scan)

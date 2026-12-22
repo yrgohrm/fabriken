@@ -1,47 +1,44 @@
-from fabriken import run_plc
+from fabriken import start_level, wait
+
+level = start_level("8-3")
+
+buttons = [level.call_1, level.call_2, level.call_3]
+calls = []  # våningar som hissen ska till, i tur och ordning
+last_floor = 1  # våningen hissen senast var vid
+wait_until = 0  # hissen står still tills den här tiden (dörrarna)
+direction = "still"
 
 
-def floor_now(io):
-    if io.at_floor_1:
-        return 1
-    if io.at_floor_2:
-        return 2
-    if io.at_floor_3:
-        return 3
-    return None
+def read_buttons():
+    """Lägg till nya anrop sist i listan."""
+    for i in range(3):
+        floor = i + 1
+        if buttons[i].is_pressed and floor not in calls:
+            calls.append(floor)
 
 
-def scan(io, mem):
-    if not mem.started:
-        mem.started = True
-        mem.calls = []
-        mem.last = 1
+while True:
+    read_buttons()
 
-    for k, pressed in ((1, io.call_1), (2, io.call_2), (3, io.call_3)):
-        if pressed and k not in mem.calls:
-            mem.calls.append(k)
-
-    here = floor_now(io)
+    here = level.elevator.floor
     if here is not None:
-        mem.last = here
+        last_floor = here
+        level.floor_display.show(last_floor)
 
-    up = down = False
-    if io.time < mem.wait_until:
-        pass  # står vid en våning med öppna dörrar
-    elif mem.calls:
-        target = mem.calls[0]
-        if here == target:
-            mem.calls.pop(0)  # framme – stå still en sekund
-            mem.wait_until = io.time + 1
-        elif target > mem.last or (target == mem.last and mem.going_down):
-            up = True
-        else:
-            down = True
-    mem.going_down = down
+    if direction == "still":
+        if calls and level.time >= wait_until:
+            if calls[0] > last_floor:
+                direction = "up"
+                level.elevator.move_up()
+            elif calls[0] < last_floor:
+                direction = "down"
+                level.elevator.move_down()
+            else:
+                calls.pop(0)  # hissen är redan där
+    elif here == calls[0]:
+        level.elevator.stop()  # framme
+        direction = "still"
+        calls.pop(0)
+        wait_until = level.time + 1
 
-    io.elevator_up = up
-    io.elevator_down = down
-    io.floor_display = mem.last
-
-
-run_plc("8-3", scan)
+    wait(0.05)

@@ -1,4 +1,4 @@
-# Nivå 5-3: Fördröjd start  –  SCANLÄGE
+# Nivå P-3: Fördröjd start  –  SCANLÄGE
 #
 # När start_button trycks ska warning_lamp lysa i 3 sekunder (så att ingen står
 # vid bandet). Sedan startar bandet och lampan släcks.
@@ -20,4 +20,4 @@ def scan(io, mem):
     pass  # pass betyder "gör ingenting" – ersätt med din kod
 
 
-run_plc("5-3", scan)
+run_plc("P-3", scan)

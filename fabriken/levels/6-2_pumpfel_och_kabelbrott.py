@@ -1,4 +1,4 @@
-"""Nivå 7-1: Pumpfel och kabelbrott. Begrepp: robust automation, larm, funktioner."""
+"""Nivå 6-2: Pumpfel och kabelbrott. Begrepp: robust automation, larm, funktioner."""
 from fabriken.components import Button, Cabinet, Lamp, LevelTransmitter, Pump, Tank, Valve
 from fabriken.level import Level
 from fabriken.sequence import TestSequence
@@ -6,13 +6,12 @@ from fabriken.sequence import TestSequence
 LOW, HIGH = 300, 700
 
 level = Level(
-    id="7-1",
+    id="6-2",
     title="Pumpfel och kabelbrott",
-    mode="plc",
     description=(
-        f"Håll nivån mellan {LOW} och {HIGH} liter som i 5-4, men nu mäter level_sensor i mA "
+        f"Håll nivån mellan {LOW} och {HIGH} liter som i 5-1, men nu mäter level_sensor i mA "
         "(4 mA = tom, 20 mA = 1000 l). Larma (alarm_lamp) och stäng av pumpen om:\n"
-        "• pumpen har fått startsignal men pump_running inte blivit True på 2 s\n"
+        "• pumpen är startad men pump.has_flow inte blivit True på 2 s\n"
         "• level_sensor visar under 3,5 mA (kabelbrott)\n"
         "Extra: reset_button kvitterar larmet när felet är borta."
     ),
@@ -24,7 +23,6 @@ sensor = level.add(LevelTransmitter("level_sensor", tank))
 outlet = level.add(Valve("outlet", 6, 10, tank, flow=1200))
 outlet.listed = False
 outlet._open = True
-level.io_input("pump_running", lambda: pump._turning())
 level.add(Cabinet(1, 11, 6, 3, label="Larm"))
 alarm = level.add(Lamp("alarm_lamp", 2, 12, color="red", label="Larm"))
 reset = level.add(Button("reset_button", 5, 12, color="black", label="Kvittera"))
@@ -40,7 +38,7 @@ def follows_rules():
     if want != model["on"]:
         model["on"] = want
         model["changed"] = tank._now()
-    if pump._running == model["on"] or tank._now() - model["changed"] < 0.15:
+    if pump._running == model["on"] or tank._now() - model["changed"] < 0.35:
         return True
     if pump._running:
         return f"Pumpen går vid {lvl:.0f} liter – den ska stå still (start under {LOW}, stopp över {HIGH})."
@@ -104,6 +102,6 @@ level.scenario("Kabelbrott medan pumpen går", cable_break(3.0, 250), stars=2)
 level.scenario("Pumpen startar inte när den behövs", pump_breaks_later, stars=2)
 
 level.hint("Skriv en funktion som räknar om mA till liter: def ma_to_liters(ma): return (ma - 4) / 16 * 1000")
-level.hint("Larmet ska ligga kvar: spara det i mem.alarm. När mem.alarm är True ska io.pump vara False.")
-level.hint("Pumpfel: när io.pump är True men io.pump_running är False – spara tiden när det började, "
+level.hint("Larmet ska ligga kvar: spara det i en variabel, alarm = False före loopen. När alarm är True ska pumpen stå still.")
+level.hint("Pumpfel: när pump.is_running är True men pump.has_flow är False – spara level.time när det började, "
            "och larma när det pågått mer än 2 sekunder.")

@@ -287,7 +287,7 @@ def check_scan_function(scan):
     import inspect
 
     if not callable(scan):
-        raise FabrikenFel("run_plc() vill ha din scan-funktion, t.ex. run_plc(\"5-1\", scan) – utan parenteser efter scan.")
+        raise FabrikenFel("run_plc() vill ha din scan-funktion, t.ex. run_plc(\"P-1\", scan) – utan parenteser efter scan.")
     try:
         params = inspect.signature(scan).parameters
     except (TypeError, ValueError):

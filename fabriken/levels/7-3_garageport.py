@@ -1,15 +1,14 @@
-"""Nivå 6-2: Garageport. Begrepp: tillståndsmaskin med ändlägesgivare och hinder."""
+"""Nivå 7-3: Garageport. Begrepp: tillståndsmaskin med ändlägesgivare och hinder."""
 from fabriken.components import Button, Cabinet, Door, Lamp, ObstacleSensor
 from fabriken.level import Level
 from fabriken.sequence import TestSequence
 
 level = Level(
-    id="6-2",
+    id="7-3",
     title="Garageport",
-    mode="plc",
     description=(
         "open_button öppnar porten och close_button stänger den. Motorn ska stanna när porten når "
-        "ändläget (door_is_open / door_is_closed). Står något i vägen (obstacle) när porten stänger "
+        "ändläget (door.is_open / door.is_closed). Står något i vägen (obstacle.is_blocked) när porten stänger "
         "ska den stanna och öppna igen.\n\nExtra: warning_lamp lyser när porten rör sig."
     ),
 )
@@ -23,8 +22,7 @@ open_b = level.add(Button("open_button", 3, 11, color="green", label="Öppna"))
 close_b = level.add(Button("close_button", 7, 11, color="blue", label="Stäng"))
 seq = level.add(TestSequence())
 
-level.fail_if("Motorn fick köra åt båda hållen samtidigt!", lambda: door._both)
-level.fail_if("Motorn fortsatte köra mot ändläget. Stoppa motorn när ändlägesgivaren är True.",
+level.fail_if("Motorn fortsatte köra mot ändläget. Anropa door.stop() när ändlägesgivaren är True.",
               lambda: door._max_strain > 0.5)
 level.fail_if("Porten stängde på hindret!", lambda: door._crushed)
 
@@ -43,7 +41,7 @@ def is_closed():
 
 def common(position=0.0):
     door._pos = position
-    seq.always("warning_lamp lyser när porten rör sig", lambda: lamp._on == door._moving(), grace=0.15,
+    seq.always("warning_lamp lyser när porten rör sig", lambda: lamp._on == door._moving(), grace=0.35,
                optional=True)
 
 
@@ -106,6 +104,6 @@ level.scenario("Hinder när porten stänger", obstacle_while_closing, stars=2)
 level.scenario("Hinder innan porten stänger", obstacle_before_closing, stars=2)
 
 level.hint("Rita ett tillståndsdiagram först: STÄNGD/STILLA, ÖPPNAR, ÖPPEN/STILLA, STÄNGER. Vad gör att man byter?")
-level.hint("Låt mem.step säga vad porten gör: 0 = står still, 1 = öppnar, 2 = stänger. "
-           "Sätt motorns utgångar utifrån mem.step i slutet av scan.")
-level.hint("I steget STÄNGER: om io.obstacle är True – byt till ÖPPNAR.")
+level.hint("Låt variabeln step säga vad porten gör: 0 = står still, 1 = öppnar, 2 = stänger. "
+           "Styr motorn och lampan utifrån step i slutet av varje varv.")
+level.hint("I steget STÄNGER: om level.obstacle.is_blocked är True – byt till ÖPPNAR.")

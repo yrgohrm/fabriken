@@ -1,4 +1,4 @@
-"""Nivå 6-1: Trafikljus. Begrepp: sekvens med stegvariabel och timer."""
+"""Nivå 7-1: Trafikljus. Begrepp: sekvens med stegvariabel och timer."""
 from fabriken.components import Cabinet, Lamp, Switch, TrafficLight
 from fabriken.level import Level
 from fabriken.sequence import TestSequence
@@ -7,13 +7,12 @@ GREEN, YELLOW, RED, RED_YELLOW = 5, 2, 5, 1
 CYCLE = GREEN + YELLOW + RED + RED_YELLOW
 
 level = Level(
-    id="6-1",
+    id="7-1",
     title="Trafikljus",
-    mode="plc",
     time_limit=40,
     description=(
         f"Trafikljuset ska gå runt hela tiden: grönt {GREEN} s → gult {YELLOW} s → rött {RED} s → "
-        f"rött och gult {RED_YELLOW} s → grönt igen. Håll reda på vilket steg du är i med mem.step.\n\n"
+        f"rött och gult {RED_YELLOW} s → grönt igen. Håll reda på vilket steg du är i med en variabel, step.\n\n"
         "Extra: när night_switch står på ska bara gult blinka. När den slås av börjar ljuset om från grönt."
     ),
 )
@@ -37,7 +36,7 @@ def never_green_with_others():
 
 
 def cycles(n, start=0.0, optional=False):
-    """Kontroller för n varv. Marginalerna tål att varje stegbyte sker upp till en scan för sent."""
+    """Kontroller för n varv. Marginalerna tål att varje stegbyte sker upp till ett varv i loopen för sent."""
     for k in range(n):
         b = start + k * CYCLE
         seq.check_during(b + 0.5, b + GREEN - 0.3, "Grönt", aspect(False, False, True), optional)
@@ -65,8 +64,8 @@ def night_mode():
 level.scenario("Två varv", two_cycles)
 level.scenario("Nattläge", night_mode)
 
-level.hint("Låt mem.step vara 0 för grönt, 1 för gult, 2 för rött och 3 för rött+gult. "
-           "Allt i mem börjar som False, och False == 0.")
+level.hint("Låt step vara 0 för grönt, 1 för gult, 2 för rött och 3 för rött+gult. "
+           "Sätt step = 0 före loopen.")
 level.hint("I varje steg: tänd rätt lampor, och byt steg när tiden gått: "
-           "if io.time - mem.t0 >= 5: mem.step = 1; mem.t0 = io.time")
-level.hint("Sätt alla tre lampor i varje steg (True eller False), så att inget ligger kvar från förra steget.")
+           "om level.time - step_start >= 5, sätt step = 1 och step_start = level.time.")
+level.hint("Bestäm alla tre lampor i varje steg (on() eller off()), så att ingen lyser kvar från förra steget.")

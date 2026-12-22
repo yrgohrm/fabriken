@@ -1,27 +1,31 @@
 # Nivå 8-2: Tvåpumpssystem  –  PROJEKT (i par)
 #
 # Arbetsgång: 1) rita tillståndsdiagram  2) skriv kod  3) testa
+# Krav: minst två egna funktioner.
 #
 # En tank med två pumpar. Vatten tappas hela tiden ur tanken.
 #   - under 400 liter: starta EN pump
 #   - över 700 liter: stoppa alla pumpar
 #   - under 250 liter: starta den andra pumpen också (hjälppump)
 #   - pumparna ska turas om att vara den som startar först (jämnt slitage)
-#   - pumpfel: om en pump fått startsignal men pump_N_running inte blivit True
-#     på 2 sekunder – tänd fault_lamp_N, stoppa pumpen och använd den andra
+#   - pumpfel: om en pump är startad men has_flow inte blivit True på
+#     2 sekunder – tänd fault_lamp_N, stoppa pumpen och använd den andra
 #
-# Ingångar:  tank_level (liter), pump_1_running, pump_2_running
-# Utgångar:  pump_1, pump_2, fault_lamp_1, fault_lamp_2
+# Kommandon ni behöver (samma för pump_2 och fault_lamp_2):
+#   level.tank.level                 nivån i liter
+#   level.pump_1.start()  .stop()
+#   level.pump_1.is_running          True om programmet har startat pumpen
+#   level.pump_1.has_flow            True om det verkligen kommer vatten
+#   level.fault_lamp_1.on()  .off()
+#   level.time                       sekunder sedan nivån startade
 #
 # Tips: bygg i små steg och kör snabbtestet ofta. Börja med en pump och hysteres
-# (som 5-4), lägg sedan till hjälppumpen, sedan växlingen, sist pumpfelen.
+# (som 5-1), lägg sedan till hjälppumpen, sedan växlingen, sist pumpfelen.
 # Funktioner gör koden lättare: samma övervakning behövs för båda pumparna.
 
-from fabriken import run_plc
+from fabriken import start_level, wait
 
+level = start_level("8-2")
 
-def scan(io, mem):
-    pass  # ersätt med er kod
+# Skriv er kod här under:
 
-
-run_plc("8-2", scan)

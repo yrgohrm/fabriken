@@ -1,10 +1,10 @@
-"""Nivå 5-3: Fördröjd start med varningslampa. Begrepp: timer med io.time."""
+"""Nivå P-3: Fördröjd start med varningslampa. Begrepp: timer med io.time."""
 from fabriken.components import Bin, BoxFeeder, Button, Cabinet, Conveyor, Lamp
 from fabriken.level import Level
 from fabriken.sequence import TestSequence
 
 level = Level(
-    id="5-3",
+    id="P-3",
     title="Fördröjd start",
     mode="plc",
     description=(

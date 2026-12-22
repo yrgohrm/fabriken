@@ -1,4 +1,4 @@
-# Nivå 5-1: Start och stopp  –  SCANLÄGE
+# Nivå P-1: Start och stopp  –  SCANLÄGE
 #
 # Nu tänker vi som en PLC! Du skriver en funktion scan(io, mem) som Fabriken
 # kör om och om igen, 20 gånger per sekund. Varje gång:
@@ -27,4 +27,4 @@ def scan(io, mem):
     io.conveyor = io.start_button
 
 
-run_plc("5-1", scan)
+run_plc("P-1", scan)

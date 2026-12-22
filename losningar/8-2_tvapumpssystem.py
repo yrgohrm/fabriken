@@ -1,53 +1,52 @@
-from fabriken import run_plc
+from fabriken import start_level, wait
+
+level = start_level("8-2")
+
+# Plats 0 = pump 1, plats 1 = pump 2
+pumps = [level.pump_1, level.pump_2]
+lamps = [level.fault_lamp_1, level.fault_lamp_2]
+faulty = [False, False]
+last_ok = [0, 0]  # senaste tidpunkten då pumpen gjorde som den skulle
 
 
-def supervise(cmd, running, n, mem):
-    """Larma om pumpen n fått startsignal men inte går efter 2 s. Returnerar True om pumpen är trasig."""
-    key = f"t{n}"
-    if cmd and not running:
-        if mem.timers.get(key) is None:
-            mem.timers[key] = mem.now
-        elif mem.now - mem.timers[key] > 2:
-            mem.faulty[n] = True
+def check_pump(i):
+    """Larma om pump i är startad men inte har haft något flöde på 2 sekunder."""
+    if pumps[i].is_running and not pumps[i].has_flow:
+        if level.time - last_ok[i] > 2:
+            faulty[i] = True
+            lamps[i].on()
     else:
-        mem.timers[key] = None
-    return mem.faulty[n]
+        last_ok[i] = level.time
 
 
-def scan(io, mem):
-    if not mem.started:
-        mem.started = True
-        mem.lead = 1
-        mem.timers = {}
-        mem.faulty = {1: False, 2: False}
-    mem.now = io.time
-
-    supervise(io.pump_1, io.pump_1_running, 1, mem)
-    supervise(io.pump_2, io.pump_2_running, 2, mem)
-
-    if io.tank_level < 400:
-        mem.on = True
-    if io.tank_level > 700:
-        if mem.on:
-            mem.lead = 2 if mem.lead == 1 else 1  # växla nästa gång
-        mem.on = False
-
-    lead, other = (1, 2) if mem.lead == 1 else (2, 1)
-    if mem.faulty[lead] and not mem.faulty[other]:
-        lead, other = other, lead
-    want = {1: False, 2: False}
-    if mem.on:
-        want[lead] = True
-        if io.tank_level < 250 or mem.assist:
-            mem.assist = True
-            want[other] = True
+def control(i, run):
+    """Startar eller stoppar pump i. En trasig pump får aldrig gå."""
+    if run and not faulty[i]:
+        pumps[i].start()
     else:
-        mem.assist = False
-
-    io.pump_1 = want[1] and not mem.faulty[1]
-    io.pump_2 = want[2] and not mem.faulty[2]
-    io.fault_lamp_1 = mem.faulty[1]
-    io.fault_lamp_2 = mem.faulty[2]
+        pumps[i].stop()
 
 
-run_plc("8-2", scan)
+filling = False  # fylls tanken just nu?
+assist = False  # behövs hjälppumpen?
+lead = 0  # pumpen som ska starta först
+
+while True:
+    check_pump(0)
+    check_pump(1)
+
+    liters = level.tank.level
+    if liters < 400:
+        filling = True
+    if liters < 250:
+        assist = True
+    if liters > 700 and filling:
+        filling = False
+        assist = False
+        lead = 1 - lead  # den andra pumpen börjar nästa gång
+
+    other = 1 - lead
+    control(lead, filling)
+    control(other, filling and (assist or faulty[lead]))
+
+    wait(0.05)

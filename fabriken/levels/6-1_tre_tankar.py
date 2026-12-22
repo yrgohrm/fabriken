@@ -1,4 +1,4 @@
-"""Nivå 7-2: Tre tankar med funktioner. Begrepp: funktioner med return, listor, felsökning."""
+"""Nivå 6-1: Tre tankar. Begrepp: felsökning, funktioner med return, listor."""
 from fabriken.components import Display, Pump, Tank, Valve
 from fabriken.level import Level
 from fabriken.sequence import TestSequence
@@ -6,12 +6,11 @@ from fabriken.sequence import TestSequence
 LOW, HIGH = 300, 700
 
 level = Level(
-    id="7-2",
-    title="Tre tankar med funktioner",
-    mode="plc",
+    id="6-1",
+    title="Tre tankar",
     description=(
-        f"Tre tankar ska regleras på samma sätt som i 5-4 (start under {LOW}, stopp över {HIGH}). "
-        "Skriv EN funktion som gör regleringen och anropa den för varje tank.\n\n"
+        f"Tre tankar ska regleras på samma sätt som i 5-1 (start under {LOW}, stopp över {HIGH}). "
+        "Startfilen använder samma funktioner för alla tre – men den innehåller tre fel. Hitta dem!\n\n"
         "Extra: average_display visar medelnivån i de tre tankarna."
     ),
 )
@@ -23,7 +22,6 @@ for i, x in enumerate((0.6, 4.3, 8.0), start=1):
     o = level.add(Valve(f"outlet_{i}", x + 1, 0.6, t, flow=1200))
     o.listed = False
     o._open = True
-    level.io_input(f"level_{i}", lambda t=t: round(t._level, 1), number=True)
     tanks.append(t)
     pumps.append(p)
     outlets.append(o)
@@ -43,7 +41,7 @@ def rule_for(i):
         if want != m["on"]:
             m["on"] = want
             m["changed"] = t._now()
-        if p._running == m["on"] or t._now() - m["changed"] < 0.15:
+        if p._running == m["on"] or t._now() - m["changed"] < 0.35:
             return True
         what = "går" if p._running else "står still"
         return f"pump_{i + 1} {what} vid {lvl:.0f} liter i tank_{i + 1}."
@@ -64,7 +62,7 @@ def situation(levels, flows):
             m["changed"] = 0.0
         for i in range(len(tanks)):
             seq.always(f"tank_{i + 1} hålls mellan {LOW} och {HIGH} liter", rule_for(i))
-        seq.always("average_display visar medelnivån", average_ok, start=0.3, grace=0.15, optional=True)
+        seq.always("average_display visar medelnivån", average_ok, start=0.3, grace=0.35, optional=True)
         seq.end_at(35)
     return setup
 
@@ -74,5 +72,5 @@ level.scenario("Olika uttag", situation((500, 500, 500), (600, 1200, 1800)))
 level.scenario("Nästan tom och nästan full", situation((150, 850, 320), (1200, 1200, 1200)), stars=2)
 
 level.hint("Startfilen innehåller tre fel. Kör den, läs vad snabbtestet säger, och rätta ett fel i taget.")
-level.hint("Titta noga på varje rad i scan: skickar du rätt tanks nivå och rätt pump till funktionen?")
+level.hint("Titta noga på varje rad i loopen: skickas rätt tanks nivå och rätt pump till funktionerna?")
 level.hint("I Python betyder = 'tilldela' och == 'jämför'. Vilken behövs i funktionen?")

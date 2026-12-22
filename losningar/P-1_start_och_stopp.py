@@ -8,4 +8,4 @@ def scan(io, mem):
     io.lamp_running = mem.motor
 
 
-run_plc("5-1", scan)
+run_plc("P-1", scan)

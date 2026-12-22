@@ -1,30 +1,35 @@
 # Nivå 8-1: Sorteringslinje  –  PROJEKT (i par)
 #
 # Arbetsgång: 1) rita flödesschema/tillståndsdiagram  2) skriv kod  3) testa
+# Krav: minst två egna funktioner.
 #
 # Linjen:
-#   - start_button / stop_button startar och stoppar bandet (självhållning)
+#   - start_button startar bandet, och det fortsätter gå när knappen släpps
+#   - stop_button stoppar bandet
 #   - lamp_running lyser när linjen går
-#   - kameran (camera) ser färgen på lådorna: io.camera_color är "red", "blue",
-#     "brown" eller "" (ingen låda)
-#   - röda lådor ska knuffas ner i red_bin (pusher_red), blå i blue_bin
-#     (pusher_blue), bruna åker vidare till other_bin
-#   - sensor_red / sensor_blue är True när en låda står framför respektive kolv
-#   - io.pusher_red = True knuffar ut kolven (sätt False igen nästa scan)
+#   - röda lådor ska knuffas ner i red_bin, blå i blue_bin,
+#     och bruna ska åka vidare till other_bin
 #
-# Extra: sorted_display visar hur många lådor som passerat kameran.
+# Kommandon ni behöver:
+#   level.start_button.is_pressed    level.stop_button.is_pressed
+#   level.conveyor.start()  .stop()
+#   level.lamp_running.on() .off()
+#   level.camera_red.color           färgen på lådan framför pusher_red:
+#                                    "red", "blue", "brown" eller None (ingen låda)
+#   level.camera_blue.color          samma sak framför pusher_blue
+#   level.pusher_red.push()          knuffar och väntar tills kolven är tillbaka
+#   level.pusher_blue.push()
+#   level.red_bin.count              antal lådor (samma för blue_bin och other_bin)
+#   level.sorted_display.show(...)
 #
-# Ingångar:  start_button, stop_button, camera, camera_color, sensor_red, sensor_blue
-# Utgångar:  conveyor, lamp_running, pusher_red, pusher_blue, sorted_display
+# Extra: sorted_display visar hur många lådor som ligger i behållarna sammanlagt.
 #
-# Tips: kameran står INTE vid kolvarna. Du måste komma ihåg färgerna på lådorna
-# som är på väg – en lista är perfekt för det (append och pop(0)).
+# Obs: loopen måste hinna titta på båda kamerorna och knapparna hela tiden.
+# Använd därför inte wait_for_box() eller wait_for_press() här.
 
-from fabriken import run_plc
+from fabriken import start_level, wait
 
+level = start_level("8-1")
 
-def scan(io, mem):
-    pass  # ersätt med er kod
+# Skriv er kod här under:
 
-
-run_plc("8-1", scan)

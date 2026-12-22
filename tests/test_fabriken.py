@@ -114,28 +114,28 @@ level.pump.stop()
     "2-1 med hårdkodat svar": ("2-1", 0, """level = start_level("2-1")
 level.level_display.show(25)
 """),
-    "5-1 utan självhållning": ("5-1", 0, """from fabriken import run_plc
+    "P-1 utan självhållning": ("P-1", 0, """from fabriken import run_plc
 def scan(io, mem):
     io.conveyor = io.start_button
     io.lamp_running = io.start_button
-run_plc("5-1", scan)
+run_plc("P-1", scan)
 """),
-    "5-1 start går före stopp": ("5-1", 1, """from fabriken import run_plc
+    "P-1 start går före stopp": ("P-1", 1, """from fabriken import run_plc
 def scan(io, mem):
     mem.motor = io.start_button or (mem.motor and not io.stop_button)
     io.conveyor = mem.motor
     io.lamp_running = mem.motor
-run_plc("5-1", scan)
+run_plc("P-1", scan)
 """),
-    "5-2 utan flank": ("5-2", 0, """from fabriken import run_plc
+    "P-2 utan flank": ("P-2", 0, """from fabriken import run_plc
 def scan(io, mem):
     io.conveyor = True
     if io.sensor:
         mem.count = mem.count + 1
     io.counter_display = mem.count
-run_plc("5-2", scan)
+run_plc("P-2", scan)
 """),
-    "5-3 timern startas om": ("5-3", 1, """from fabriken import run_plc
+    "P-3 timern startas om": ("P-3", 1, """from fabriken import run_plc
 def scan(io, mem):
     if io.start_button:
         mem.warning = True
@@ -148,125 +148,232 @@ def scan(io, mem):
         mem.running = False
     io.warning_lamp = mem.warning
     io.conveyor = mem.running
-run_plc("5-3", scan)
+run_plc("P-3", scan)
 """),
-    "5-4 utan hysteres": ("5-4", 0, """from fabriken import run_plc
-def scan(io, mem):
-    io.pump = io.tank_level < 300
-run_plc("5-4", scan)
+    "5-1 utan hysteres": ("5-1", 0, """level = start_level("5-1")
+while True:
+    if level.tank.level < 300:
+        level.pump.start()
+    else:
+        level.pump.stop()
+    wait(0.05)
 """),
-    "6-1 utan rött+gult": ("6-1", 0, """from fabriken import run_plc
-T = [5, 2, 5]
-L = [(False, False, True), (False, True, False), (True, False, False)]
-def scan(io, mem):
-    if not mem.started:
-        mem.started = True
-        mem.t0 = io.time
-    if io.time - mem.t0 >= T[mem.step]:
-        mem.step = (mem.step + 1) % 3
-        mem.t0 = io.time
-    io.car_red, io.car_yellow, io.car_green = L[mem.step]
-run_plc("6-1", scan)
+    "5-1 utan larm": ("5-1", 2, """level = start_level("5-1")
+def pump_should_run(liters, running):
+    if liters < 300:
+        return True
+    if liters > 700:
+        return False
+    return running
+while True:
+    if pump_should_run(level.tank.level, level.pump.is_running):
+        level.pump.start()
+    else:
+        level.pump.stop()
+    wait(0.1)
 """),
-    "6-2 utan ändlägen": ("6-2", 0, """from fabriken import run_plc
-def scan(io, mem):
-    if io.open_button:
-        mem.step = 1
-    if io.close_button:
-        mem.step = 2
-    io.door_motor_up = mem.step == 1
-    io.door_motor_down = mem.step == 2
-run_plc("6-2", scan)
+    "5-1 glömmer loopen": ("5-1", 0, """level = start_level("5-1")
+if level.tank.level < 300:
+    level.pump.start()
 """),
-    "6-2 utan hinder": ("6-2", 1, """from fabriken import run_plc
-def scan(io, mem):
-    if mem.step == 0:
-        if io.open_button and not io.door_is_open:
-            mem.step = 1
-        elif io.close_button and not io.door_is_closed:
-            mem.step = 2
-    elif mem.step == 1 and io.door_is_open:
-        mem.step = 0
-    elif mem.step == 2 and io.door_is_closed:
-        mem.step = 0
-    io.door_motor_up = mem.step == 1
-    io.door_motor_down = mem.step == 2
-    io.warning_lamp = mem.step != 0
-run_plc("6-2", scan)
+    "7-1 bara wait, ingen stegvariabel": ("7-1", 2, """level = start_level("7-1")
+while True:
+    level.car_green.on()
+    wait(5)
+    level.car_green.off()
+    level.car_yellow.on()
+    wait(2)
+    level.car_yellow.off()
+    level.car_red.on()
+    wait(5)
+    level.car_yellow.on()
+    wait(1)
+    level.car_yellow.off()
+    level.car_red.off()
 """),
-    "6-3 startar om vid varje tryck": ("6-3", 1, """from fabriken import run_plc
-def scan(io, mem):
-    if io.start_button:
-        mem.step = 1
-    if mem.step == 1 and io.tank_level >= 300:
-        mem.step = 2
-    elif mem.step == 2 and io.tank_level >= 600:
-        mem.step = 3
-        mem.t0 = io.time
-    elif mem.step == 3 and io.time - mem.t0 >= 5:
-        mem.step = 4
-    elif mem.step == 4 and io.tank_level < 1:
-        mem.step = 0
-        mem.done = True
-    io.pump_a = mem.step == 1
-    io.pump_b = mem.step == 2
-    io.mixer = mem.step == 3
-    io.drain = mem.step == 4
-    io.done_lamp = mem.done and mem.step == 0
-run_plc("6-3", scan)
+    "7-1 utan rött+gult": ("7-1", 0, """level = start_level("7-1")
+while True:
+    level.car_green.on()
+    wait(5)
+    level.car_green.off()
+    level.car_yellow.on()
+    wait(2)
+    level.car_yellow.off()
+    level.car_red.on()
+    wait(5)
+    level.car_red.off()
 """),
-    "8-1 kommer bara ihåg senaste färgen": ("8-1", 0, """from fabriken import run_plc
-def scan(io, mem):
-    mem.running = (io.start_button or mem.running) and not io.stop_button
-    io.conveyor = mem.running
-    io.lamp_running = mem.running
-    if io.camera:
-        mem.color = io.camera_color
-    io.pusher_red = io.sensor_red and mem.color == "red"
-    io.pusher_blue = io.sensor_blue and mem.color == "blue"
-run_plc("8-1", scan)
+    "7-2 utan avbryt": ("7-2", 2, """level = start_level("7-2")
+while True:
+    level.start_button.wait_for_press()
+    level.done_lamp.off()
+    level.pump_a.start()
+    while level.tank.level < 300:
+        wait(0.05)
+    level.pump_a.stop()
+    level.pump_b.start()
+    while level.tank.level < 600:
+        wait(0.05)
+    level.pump_b.stop()
+    level.mixer.start()
+    wait(5)
+    level.mixer.stop()
+    level.drain.open()
+    while level.tank.level > 0:
+        wait(0.05)
+    level.drain.close()
+    level.done_lamp.on()
 """),
-    "8-2 bara en pump": ("8-2", 0, """from fabriken import run_plc
-def scan(io, mem):
-    if io.tank_level < 400:
-        io.pump_1 = True
-    if io.tank_level > 700:
-        io.pump_1 = False
-run_plc("8-2", scan)
+    "7-2 startar om vid varje tryck": ("7-2", 1, """level = start_level("7-2")
+step = 0
+while True:
+    if level.start_button.is_pressed:
+        step = 1
+        level.drain.close()
+        level.mixer.stop()
+        level.pump_a.start()
+    if step == 1 and level.tank.level >= 300:
+        level.pump_a.stop()
+        level.pump_b.start()
+        step = 2
+    elif step == 2 and level.tank.level >= 600:
+        level.pump_b.stop()
+        level.mixer.start()
+        t0 = level.time
+        step = 3
+    elif step == 3 and level.time - t0 >= 5:
+        level.mixer.stop()
+        level.drain.open()
+        step = 4
+    elif step == 4 and level.tank.level < 1:
+        level.drain.close()
+        level.done_lamp.on()
+        step = 0
+    wait(0.05)
 """),
-    "8-3 glömmer anrop under resan": ("8-3", 1, """from fabriken import run_plc
-def scan(io, mem):
-    if not mem.moving:
-        for k, p in ((1, io.call_1), (2, io.call_2), (3, io.call_3)):
-            if p: mem.target = k
-    here = 1 if io.at_floor_1 else 2 if io.at_floor_2 else 3 if io.at_floor_3 else None
-    if here: mem.last = here
-    if not mem.target: mem.target = 1
-    if not mem.last: mem.last = 1
-    up = mem.target > mem.last and here != mem.target
-    down = mem.target < mem.last and here != mem.target
-    mem.moving = up or down
-    io.elevator_up = up
-    io.elevator_down = down
-run_plc("8-3", scan)
+    "7-3 utan ändlägen": ("7-3", 0, """level = start_level("7-3")
+while True:
+    if level.open_button.is_pressed:
+        level.door.move_up()
+    if level.close_button.is_pressed:
+        level.door.move_down()
+    wait(0.05)
 """),
-    "5-4 utan larm": ("5-4", 2, """from fabriken import run_plc
-def scan(io, mem):
-    if io.tank_level < 300:
-        io.pump = True
-    if io.tank_level > 700:
-        io.pump = False
-run_plc("5-4", scan)
+    "7-3 utan hinder": ("7-3", 1, """level = start_level("7-3")
+step = 0
+while True:
+    if step == 0:
+        if level.open_button.is_pressed and not level.door.is_open:
+            step = 1
+            level.door.move_up()
+        elif level.close_button.is_pressed and not level.door.is_closed:
+            step = 2
+            level.door.move_down()
+    elif (step == 1 and level.door.is_open) or (step == 2 and level.door.is_closed):
+        step = 0
+        level.door.stop()
+    wait(0.05)
+"""),
+    "8-1 bandet går bara medan knappen hålls in": ("8-1", 0, """level = start_level("8-1")
+while True:
+    if level.start_button.is_pressed:
+        level.conveyor.start()
+        level.lamp_running.on()
+    else:
+        level.conveyor.stop()
+        level.lamp_running.off()
+    wait(0.05)
+"""),
+    "8-1 utan display": ("8-1", 2, """level = start_level("8-1")
+while True:
+    if level.start_button.is_pressed:
+        level.conveyor.start()
+        level.lamp_running.on()
+    if level.stop_button.is_pressed:
+        level.conveyor.stop()
+        level.lamp_running.off()
+    if level.camera_red.color == "red":
+        level.pusher_red.push()
+    if level.camera_blue.color == "blue":
+        level.pusher_blue.push()
+    wait(0.05)
+"""),
+    "8-2 bara en pump": ("8-2", 0, """level = start_level("8-2")
+while True:
+    if level.tank.level < 400:
+        level.pump_1.start()
+    if level.tank.level > 700:
+        level.pump_1.stop()
+    wait(0.05)
+"""),
+    "8-3 glömmer anrop under resan": ("8-3", 1, """level = start_level("8-3")
+last = 1
+while True:
+    target = None
+    if level.call_1.is_pressed:
+        target = 1
+    elif level.call_2.is_pressed:
+        target = 2
+    elif level.call_3.is_pressed:
+        target = 3
+    if target is not None and target != last:
+        if target > last:
+            level.elevator.move_up()
+        else:
+            level.elevator.move_down()
+        while level.elevator.floor != target:
+            wait(0.05)
+        level.elevator.stop()
+        last = target
+    wait(0.05)
 """),
 }
 
 
-def test_starter_files_for_debugging_levels_fail(tmp_path):
-    """Startfilerna till 7-1 (saknar felhantering) och 7-2 (innehåller tre fel) ska inte klara nivån."""
-    for name in ("7-1_pumpfel_och_kabelbrott.py", "7-2_tre_tankar.py", "8-1_sorteringslinje.py",
-                 "8-2_tvapumpssystem.py", "8-3_hiss.py"):
-        level = load_level(name.split("_")[0])
-        assert compute_stars(level, run_quick_test(level, ROOT / "uppgifter" / name)) == 0
+STARTERS = sorted(p for p in (ROOT / "uppgifter").glob("[5-8]-*.py"))
+
+
+@pytest.mark.parametrize("path", STARTERS, ids=lambda p: p.stem)
+def test_starter_files_run_but_do_not_pass(path):
+    """Startfilerna ska gå att köra som de är, men inte klara nivån."""
+    level = load_level(path.stem.split("_")[0])
+    results = run_quick_test(level, path)
+    assert compute_stars(level, results) == 0
+    assert not any(r.get("error") for r in results), results
+
+
+def test_tre_tankar_needs_all_three_corrections(tmp_path):
+    """Startfilen till 6-1 har tre fel. Två rättade räcker inte."""
+    code = (ROOT / "uppgifter" / "6-1_tre_tankar.py").read_text(encoding="utf-8")
+    fixes = [("running == False", "running = False"),
+             ("level.tank_2.level, level.pump_1.is_running", "level.tank_2.level, level.pump_2.is_running"),
+             ("level.pump_3, pump_should_run(level.tank_1.level", "level.pump_3, pump_should_run(level.tank_3.level")]
+    level = load_level("6-1")
+    for skip in (None, 0, 1, 2):
+        text = code
+        for i, (a, b) in enumerate(fixes):
+            assert text.count(a) == 1
+            if i != skip:
+                text = text.replace(a, b)
+        script = tmp_path / f"6-1_{skip}.py"
+        script.write_text(text, encoding="utf-8")
+        assert compute_stars(level, run_quick_test(level, script)) == (2 if skip is None else 0), skip
+
+
+def test_loop_without_wait_is_explained(tmp_path):
+    from fabriken.quicktest import summarize
+
+    script = tmp_path / "5-1_elev.py"
+    script.write_text(HEAD + 'level = start_level("5-1")\nwhile True:\n    level.pump.stop()\n', encoding="utf-8")
+    level = load_level("5-1")
+    rows = summarize(level, run_quick_test(level, script))
+    assert "saknar wait()" in rows[0][2]
+
+
+def test_course_levels_use_script_mode():
+    """Scanläget finns bara i extranivåerna (P-…) och PLC-sandlådan."""
+    plc = [i for i in available_levels() if load_level(i).mode == "plc"]
+    assert plc == ["P-1", "P-2", "P-3", "S-2"]
 
 
 @pytest.mark.parametrize("name", list(STUDENT_MISTAKES))
@@ -490,14 +597,14 @@ def test_plc_errors_are_explained(body, fragment, tmp_path):
     from fabriken.quicktest import summarize
 
     script = tmp_path / "5-1_elev.py"
-    script.write_text(PLC + "def scan(io, mem):\n" + body + 'run_plc("5-1", scan)\n', encoding="utf-8")
-    level = load_level("5-1")
+    script.write_text(PLC + "def scan(io, mem):\n" + body + 'run_plc("P-1", scan)\n', encoding="utf-8")
+    level = load_level("P-1")
     rows = summarize(level, run_quick_test(level, script))
     assert fragment in rows[0][2]
 
 
 def test_start_level_refuses_plc_level():
-    status, text = run_script('from fabriken import start_level\nstart_level("5-1")\n')
+    status, text = run_script('from fabriken import start_level\nstart_level("P-1")\n')
     assert "run_plc" in text
 
 
@@ -613,6 +720,38 @@ def test_door_moves_stops_at_limits_and_detects_misuse():
     assert door._both
 
 
+def test_door_and_elevator_commands_in_script_mode():
+    from fabriken.components import Door, Elevator
+
+    door, lift = Door("door", 0, 0, open_time=2.0), Elevator("lift", 8, 0)
+    sim = make_sim(door, lift)
+    assert door.is_closed and not door.is_open and lift.floor == 1
+    door.move_up()
+    lift.move_up()
+    sim.advance(1.0)
+    assert not door.is_closed and not door.is_open and lift.floor is None
+    sim.advance(1.0)
+    door.stop()
+    lift.stop()
+    assert door.is_open and lift.floor == 2
+    door.move_up()
+    door.move_down()  # byter riktning utan att köra åt båda hållen
+    sim.advance(0.5)
+    assert not door._both and not door.is_open
+    with pytest.raises(FabrikenFel, match="move_up"):
+        lift.floor = 3
+
+
+def test_pump_has_flow_only_when_it_works():
+    pump = Pump("pump", 0, 0, Tank("tank", 2, 0))
+    make_sim(pump)
+    assert not pump.has_flow
+    pump.start()
+    assert pump.is_running and pump.has_flow
+    pump._broken = True
+    assert pump.is_running and not pump.has_flow
+
+
 def test_door_signals_in_plc():
     from fabriken.components import Door
 
@@ -684,9 +823,11 @@ def test_elevator_moves_between_floors_and_detects_overrun():
 
 
 def test_camera_gives_color_signal_in_plc():
+    from fabriken.components import ColorSensor
     from fabriken.plc import auto_signals
 
-    level = load_level("8-1")
+    level = Level("T-9", "Test", mode="plc")
+    level.add(ColorSensor("camera", level.add(Conveyor("conveyor", 0, 0, length=5)), at=2))
     names = {s.name: s for s in auto_signals(level)}
     assert names["camera_color"].number and names["camera"].direction == "in"
 

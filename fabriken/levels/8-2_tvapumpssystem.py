@@ -8,12 +8,11 @@ START, STOP, ASSIST = 400, 700, 250
 level = Level(
     id="8-2",
     title="Tvåpumpssystem",
-    mode="plc",
     time_limit=70,
     description=(
         f"Projekt. Under {START} l: starta EN pump. Över {STOP} l: stoppa alla pumpar. Under {ASSIST} l: "
         "starta den andra pumpen också. Pumparna ska turas om att vara den som startar först.\n"
-        "Får en pump startsignal men pump_N_running blir inte True på 2 s: tänd fault_lamp_N, stoppa den "
+        "Startas en pump men has_flow blir inte True på 2 s: tänd fault_lamp_N, stoppa pumpen "
         "och använd den andra pumpen."
     ),
 )
@@ -24,9 +23,6 @@ p2 = level.add(Pump("pump_2", 1, 7, tank, flow=2400))
 outlet = level.add(Valve("outlet", 9, 9, tank, flow=900))
 outlet.listed = False
 outlet._open = True
-level.io_input("tank_level", lambda: round(tank._level, 1), number=True)
-level.io_input("pump_1_running", lambda: p1._turning())
-level.io_input("pump_2_running", lambda: p2._turning())
 level.add(Cabinet(1, 11, 6, 3, label="Pumpfel"))
 f1 = level.add(Lamp("fault_lamp_1", 2, 12, color="red", label="Pump 1"))
 f2 = level.add(Lamp("fault_lamp_2", 5, 12, color="red", label="Pump 2"))
@@ -72,7 +68,7 @@ def setup_common(liters, outflow, grace):
     tank._set_level(liters)
     outlet._flow = outflow
     state["running"] = False
-    seq.always(f"Ingen pump går över {STOP} liter", no_pump_above_stop, grace=0.15)
+    seq.always(f"Ingen pump går över {STOP} liter", no_pump_above_stop, grace=0.35)
     seq.always(f"Pumparna startar först under {START} liter", no_early_start)
     seq.always(f"Minst en pump går under {START} liter", some_pump_below_start, grace=grace)
     seq.always(f"Båda pumparna går under {ASSIST} liter", both_below_assist, grace=grace)
@@ -80,14 +76,14 @@ def setup_common(liters, outflow, grace):
 
 
 def normal():
-    setup_common(450, 900, 0.3)
+    setup_common(450, 900, 0.35)
     seq.always("Ingen fellampa lyser", lambda: not f1._on and not f2._on)
     seq.check(50.0, "Pumparna har turats om att starta",
               lambda: p1._starts >= 1 and p2._starts >= 1 and abs(p1._starts - p2._starts) <= 1)
 
 
 def heavy():
-    setup_common(450, 3000, 0.3)
+    setup_common(450, 3000, 0.35)
     seq.always("Ingen fellampa lyser", lambda: not f1._on and not f2._on)
     seq.end_at(50.0)
 
@@ -108,6 +104,6 @@ level.scenario("Stort uttag", heavy, stars=2)
 level.scenario("Pump 1 trasig", broken(p1, f1, f2), stars=2)
 level.scenario("Pump 2 trasig", broken(p2, f2, f1), stars=2)
 
-level.hint("Börja med en pump och hysteres (5-4). Lägg sedan till den andra pumpen under 250 liter.")
-level.hint("Växling: spara vilken pump som är 'först' i mem.lead (1 eller 2) och byt den varje gång pumparna stoppas.")
-level.hint("Pumpfel: gör en funktion som övervakar en pump (som i 7-1) och anropa den för båda pumparna.")
+level.hint("Börja med en pump och hysteres (5-1). Lägg sedan till den andra pumpen under 250 liter.")
+level.hint("Växling: spara vilken pump som är 'först' i en variabel, lead (1 eller 2), och byt den varje gång pumparna stoppas.")
+level.hint("Pumpfel: gör en funktion som övervakar en pump (som i 6-2) och anropa den för båda pumparna.")

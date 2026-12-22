@@ -1,4 +1,4 @@
-"""Nivå 5-4: Pump med hysteres. Begrepp: tillstånd som minns, två gränsvärden."""
+"""Nivå 5-1: Pump med hysteres. Begrepp: egen funktion med parametrar och return, två gränsvärden."""
 from fabriken.components import Cabinet, Lamp, Pump, Tank, Valve
 from fabriken.level import Level
 from fabriken.sequence import TestSequence
@@ -6,12 +6,12 @@ from fabriken.sequence import TestSequence
 LOW, HIGH = 300, 700
 
 level = Level(
-    id="5-4",
+    id="5-1",
     title="Pump med hysteres",
-    mode="plc",
     description=(
         f"Vatten tappas hela tiden ur tanken. Starta pumpen när nivån är under {LOW} liter och "
-        f"stoppa den när nivån är över {HIGH} liter. Däremellan ska pumpen fortsätta som den gör.\n\n"
+        f"stoppa den när nivån är över {HIGH} liter. Däremellan ska pumpen fortsätta som den gör. "
+        "Skriv en egen funktion som bestämmer om pumpen ska gå.\n\n"
         "Extra: alarm_lamp lyser när nivån är under 200 liter."
     ),
 )
@@ -23,10 +23,9 @@ outlet.listed = False  # uttaget styrs av fabriken, inte av eleven
 outlet._open = True
 level.add(Cabinet(1, 11, 4, 3, label="Larm"))
 alarm = level.add(Lamp("alarm_lamp", 2, 12, color="red", label="Låg nivå"))
-level.io_input("tank_level", lambda: round(tank._level, 1), number=True)
 seq = level.add(TestSequence())
 model = {"on": False, "changed": 0.0}
-REACTION = 0.15  # sekunder PLC:n får på sig att reagera (några scanningar)
+REACTION = 0.35  # sekunder programmet får på sig att reagera (några varv i loopen)
 
 
 def follows_rules():
@@ -54,7 +53,7 @@ def situation(start_level, outflow=1200):
         model["changed"] = 0.0
         seq.always(f"Pumpen startar under {LOW} l och stoppar över {HIGH} l", follows_rules)
         seq.always("alarm_lamp lyser när nivån är under 200 liter",
-                   lambda: alarm._on == (tank._level < 200), grace=0.15, optional=True)
+                   lambda: alarm._on == (tank._level < 200), grace=REACTION, optional=True)
         seq.end_at(45)
     return setup
 
@@ -65,6 +64,8 @@ level.scenario("Start vid 150 liter", situation(150))
 level.scenario("Start vid 850 liter", situation(850), stars=2)
 level.scenario("Stort uttag", situation(450, outflow=1800), stars=2)
 
-level.hint(f"Två if-satser: en som startar pumpen (under {LOW}) och en som stoppar den (över {HIGH}).")
-level.hint("Mellan gränserna ska pumpen fortsätta som den gör. Utgångar behåller sitt värde mellan scanningarna "
-           "– skriv alltså bara till io.pump när nivån är utanför gränserna.")
+level.hint(f"Funktionen behöver två if-satser: under {LOW} ska den returnera True, över {HIGH} False.")
+level.hint("Mellan gränserna ska pumpen fortsätta som den gör. Skicka därför med level.pump.is_running som "
+           "parameter, och returnera samma värde när nivån är mellan gränserna.")
+level.hint("Funktionen räknar bara ut svaret. I loopen: anropa den, och kör level.pump.start() eller "
+           "level.pump.stop() beroende på vad den returnerar.")

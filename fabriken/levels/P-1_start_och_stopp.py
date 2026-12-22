@@ -1,10 +1,10 @@
-"""Nivå 5-1: Start och stopp. Begrepp: scancykel och självhållning."""
+"""Nivå P-1 (frivillig PLC-extra): Start och stopp. Begrepp: scancykel och självhållning."""
 from fabriken.components import Bin, BoxFeeder, Button, Cabinet, Conveyor, Lamp
 from fabriken.level import Level
 from fabriken.sequence import TestSequence
 
 level = Level(
-    id="5-1",
+    id="P-1",
     title="Start och stopp",
     mode="plc",
     description=(

@@ -229,7 +229,7 @@ class TestRunner:
         t0 = time.monotonic()
         while (not sim.student_blocked and main.is_alive() and sim.student_error is None
                and time.monotonic() - t0 < limit):
-            _sleep(0.0002)
+            sim.student_waits.wait(0.005)
 
     def _run(self):
         sim = self.sim

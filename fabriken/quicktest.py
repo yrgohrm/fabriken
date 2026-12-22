@@ -89,6 +89,13 @@ def _parse(i, out, err):
 
 def explain(result):
     """Kort förklaring på svenska av varför ett testfall inte klarades ('' om det klarades)."""
+    why = _explain(result)
+    if why and result.get("busy_loop") and not result.get("error"):
+        why += " (Din loop saknar wait() – lägg wait(0.05) sist i loopen, så att fabriken hinner med.)"
+    return why
+
+
+def _explain(result):
     state = result.get("state")
     if state == "completed":
         return ""

@@ -1,4 +1,4 @@
-# Nivå 5-2: Räkna lådor med flank  –  SCANLÄGE
+# Nivå P-2: Räkna lådor med flank  –  SCANLÄGE
 #
 # Bandet ska gå hela tiden. counter_display ska visa hur många lådor
 # som har passerat givaren.
@@ -24,4 +24,4 @@ def scan(io, mem):
     io.counter_display = mem.count
 
 
-run_plc("5-2", scan)
+run_plc("P-2", scan)

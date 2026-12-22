@@ -24,7 +24,7 @@ level.conveyor.stop()
 | `mallar/`, `EGNA_NIVAER.md` | Mallar och guide för lärarens egna nivåer |
 | `installera.bat`, `LAS_MIG.txt` | Följer med i zip-filen |
 
-## Nivåer (version 0.6)
+## Nivåer (version 0.7)
 
 | Nivå | Namn | Pass | Begrepp | Testfall |
 |---|---|---|---|---|
@@ -41,18 +41,18 @@ level.conveyor.stop()
 | 4-1 | Räkna lådor | 4 | for-loop, räknare | 3 |
 | 4-2 | Packa kartonger | 4 | Loop i loop | 2 |
 | 4-3 | Sortera lådor | 4 | Loop med if inuti | 5 |
-| 5-1 | Start och stopp | 5 | Scanläge: självhållning | 5 |
-| 5-2 | Räkna lådor med flank | 5 | Scanläge: positiv flank, räknare | 3 |
-| 5-3 | Fördröjd start | 5 | Scanläge: timer med `io.time` | 4 |
-| 5-4 | Pump med hysteres | 5 | Scanläge: två gränsvärden, utgång som minns | 4 |
-| 6-1 | Trafikljus | 6 | Sekvens med stegvariabel och timer | 2 |
-| 6-2 | Garageport | 6 | Tillståndsmaskin, ändlägesgivare, hinder | 6 |
-| 6-3 | Blandningsprocess | 6 | Sekvens i flera steg (GRAFCET-liknande) | 3 |
-| 7-1 | Pumpfel och kabelbrott | 7 | Felinjektion, larm, funktion för skalning | 5 |
-| 7-2 | Tre tankar med funktioner | 7 | Funktioner med return, listor, felsökning (startfilen har tre fel) | 3 |
-| 8-1 | Sorteringslinje (projekt) | 8 | Självhållning, flanker, listor som köer | 4 |
+| 5-1 | Pump med hysteres | 5 | Egen funktion med parametrar och `return`, två gränsvärden | 4 |
+| 6-1 | Tre tankar | 6 | Felsökning (startfilen har tre fel), listor, funktioner | 3 |
+| 6-2 | Pumpfel och kabelbrott | 6 | Upptäcka fel, larm, tidmätning | 5 |
+| 7-1 | Trafikljus | 7 | Sekvens med stegvariabel och tid | 2 |
+| 7-2 | Blandningsprocess | 7 | Sekvens i flera steg, kunna avbrytas | 4 |
+| 7-3 | Garageport | 7 | Tillståndsmaskin, ändlägesgivare, hinder | 6 |
+| 8-1 | Sorteringslinje (projekt) | 8 | Drifttillstånd, funktion med parametrar, räkna | 4 |
 | 8-2 | Tvåpumpssystem (projekt) | 8 | Hysteres, växling, hjälppump, pumpfel, funktioner | 4 |
-| 8-3 | Hiss med tre våningar (projekt) | 8 | Tillståndsmaskin, kö av anrop, timer. Rekord: tid för tre anrop | 4 |
+| 8-3 | Hiss med tre våningar (projekt) | 8 | Tillståndsmaskin, lista som kö, tid. Rekord: tid för tre anrop | 4 |
+| P-1 | Start och stopp | – | Frivillig PLC-extra, scanläge: självhållning | 5 |
+| P-2 | Räkna lådor med flank | – | Frivillig PLC-extra, scanläge: positiv flank, räknare | 3 |
+| P-3 | Fördröjd start | – | Frivillig PLC-extra, scanläge: timer med `io.time` | 4 |
 | S-1 | Sandlådan | – | Fri lek, alla komponenter (skriptläge) | – |
 | S-2 | PLC-sandlådan | – | Fri lek i scanläget | – |
 
@@ -74,7 +74,31 @@ Framstegen sparas i `%APPDATA%\Fabriken\framsteg.json` och visas på nivåkartan
 - **Ljud:** korta ljud som skapas i programmet (ingen ljudfil eller numpy behövs). **M** i fönstret stänger av ljudet; `FABRIKEN_SOUND=0` stänger av det helt. Saknas ljudkort blir det tyst.
 - **Rekord:** en nivå kan ha ett rekord att tävla om med `level.score(...)` (se 8-3). Eleven ser sitt resultat och sitt rekord efter snabbtestet. Klassöversikten visar en topplista från elevernas inlämnade filer.
 
-## Scanläget (pass 5 och framåt)
+## Loopar som styr hela tiden (pass 5–8)
+
+Nivåerna från pass 5 pågår en viss tid och ska reagera på knappar och givare. Programmet är en vanlig `while`-loop:
+
+```python
+from fabriken import start_level, wait
+
+level = start_level("5-1")
+
+while True:
+    if level.tank.level < 300:
+        level.pump.start()
+    if level.tank.level > 700:
+        level.pump.stop()
+    wait(0.05)
+```
+
+- `wait(0.05)` sist i loopen låter fabriken gå vidare. Saknas den hinner programmet inte med, och då säger snabbtestet det i sin förklaring. `wait(0.1)` går också bra.
+- `level.time` är sekunder sedan nivån startade och används för att mäta tid utan att stanna loopen.
+- `pusher.push()` väntar tills kolven är tillbaka (0,6 s). Operatören i 8-1 håller därför in stoppknappen i en sekund.
+- 7-1 går att lösa med bara `wait(5)`, `wait(2)` och så vidare, men då blir det två stjärnor. Extrauppgifterna i 7-1 och 7-2 (nattläge, avbryt) kräver att programmet kan reagera mitt i ett steg.
+
+## Scanläget (frivilligt extramaterial)
+
+Scanläget ingår inte i kursen, men finns kvar i P-1 till P-3 och S-2 för den som vill se hur en PLC arbetar.
 
 Nivåer med `mode="plc"` körs med `run_plc` i stället för `start_level`:
 
@@ -85,7 +109,7 @@ def scan(io, mem):
     mem.motor = (io.start_button or mem.motor) and not io.stop_button
     io.conveyor = mem.motor
 
-run_plc("5-1", scan)
+run_plc("P-1", scan)
 ```
 
 - `scan(io, mem)` körs var 50:e millisekund (simulerad tid): ingångar läses → `scan` körs → utgångar skrivs.
@@ -106,7 +130,7 @@ run_plc("5-1", scan)
 | `Conveyor` | `start()`, `stop()`, `is_running` |
 | `PhotoSensor` | `is_active`, `wait_for_box()`, `wait_for_clear()` |
 | `Tank` | `level` (liter), `capacity` |
-| `Pump` | `start()`, `stop()`, `is_running`, `flow` (l/min) |
+| `Pump` | `start()`, `stop()`, `is_running` (startad), `has_flow` (ger verkligen vatten), `flow` (l/min) |
 | `LevelTransmitter` | `ma` (4–20 mA) |
 | `Display` | `show(värde)`, `value` |
 | `Gate` | `is_closed` (klicka i fönstret för att öppna/stänga) |
@@ -117,20 +141,20 @@ run_plc("5-1", scan)
 | `Bin` | `count` |
 | `Carton` | `count`, `wait_for_box()`, `replace()` |
 | `Switch` | `is_on` (vrids med musen) |
-| `Door` | Scanläge: `<namn>_motor_up`, `<namn>_motor_down`, `<namn>_is_open`, `<namn>_is_closed` |
+| `Door` | `move_up()`, `move_down()`, `stop()`, `is_open`, `is_closed`. Scanläge: `<namn>_motor_up`, `<namn>_motor_down`, `<namn>_is_open`, `<namn>_is_closed` |
 | `ObstacleSensor` | `is_blocked` (hinder ställs dit med musen) |
 | `Mixer` | `start()`, `stop()`, `is_running` |
-| `Elevator` | Scanläge: `<namn>_up`, `<namn>_down`, `at_floor_1` … `at_floor_N` |
+| `Elevator` | `move_up()`, `move_down()`, `stop()`, `floor` (1, 2 … eller `None` mellan våningarna). Scanläge: `<namn>_up`, `<namn>_down`, `at_floor_1` … `at_floor_N` |
 | `Stopwatch` | Används bara i nivåfiler, för rekord (`level.score`) |
 | `Box`, `BoxFeeder`, `TargetZone`, `Cabinet`, `Fence`, `TrafficLight` | Används bara i nivåfiler |
 
-**Felinjektion** (i ett testfalls `setup` eller med `seq.do(...)` under testet): `pump._broken = True` (pumpen går inte fast den fått startsignal), `photo_sensor._stuck = True/False` (givaren har fastnat), `level_transmitter._fault_ma = 0.0` (kabelbrott), `door._broken = True`. Se `7-1_pumpfel_och_kabelbrott.py`.
+**Felinjektion** (i ett testfalls `setup` eller med `seq.do(...)` under testet): `pump._broken = True` (pumpen går inte fast den fått startsignal), `photo_sensor._stuck = True/False` (givaren har fastnat), `level_transmitter._fault_ma = 0.0` (kabelbrott), `door._broken = True`. Se `6-2_pumpfel_och_kabelbrott.py`.
 
 ## Egna nivåer
 
 En nivå är en Python-fil som heter `<id>_<namn>.py` och skapar en variabel `level`. Se filerna i `fabriken/levels/` som exempel – `3-2_tvahandsmanover.py` visar testfall (`level.scenario(...)`), mål, kantfall och tips.
 
-I scanläget beror rätt svar på *när* saker händer. Där används en testsekvens (`fabriken/sequence.py`, se `5-1_start_och_stopp.py`): en operatör som trycker på knappar vid bestämda tider (`seq.press`, `seq.hold`, `seq.do`) och kontroller (`seq.check`, `seq.check_during`, `seq.check_within`, `seq.always`). Kontrollerna visas i panelen och bockas av medan testet går. Egna signaler, t.ex. tankens nivå i liter, läggs till med `level.io_input(...)` / `level.io_output(...)` (se `5-4_pump_med_hysteres.py`). Lägg egna nivåer i en mapp `nivaer` bredvid elevens program, eller ange en mapp i miljövariabeln `FABRIKEN_NIVAER`.
+I nivåer med styrande loopar (pass 5–8) och i scanläget beror rätt svar på *när* saker händer. Där används en testsekvens (`fabriken/sequence.py`, se `7-3_garageport.py`): en operatör som trycker på knappar vid bestämda tider (`seq.press`, `seq.hold`, `seq.do`) och kontroller (`seq.check`, `seq.check_during`, `seq.check_within`, `seq.always`). Kontrollerna visas i panelen och bockas av medan testet går. Egna signaler i scanläget läggs till med `level.io_input(...)` / `level.io_output(...)`. Lägg egna nivåer i en mapp `nivaer` bredvid elevens program, eller ange en mapp i miljövariabeln `FABRIKEN_NIVAER`.
 
 **Mallar och guide:** se [EGNA_NIVAER.md](EGNA_NIVAER.md) och [`mallar/`](mallar/). Kontrollera en nivå med `python -m fabriken.kontrollera <nivåfil> [lösning.py]`.
 
